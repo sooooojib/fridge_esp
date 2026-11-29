@@ -1,0 +1,9 @@
+opencv-python
+numpy
+Pillow
+supabase
+google-genai
+pydantic
+onnxruntime
+huggingface_hub
+tokenizers

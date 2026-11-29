@@ -1,0 +1,11 @@
+.DS_Store
+.env
+ai_code/.env
+ai_code/processed_photos.json
+ai_code/__pycache__/
+ai_code/models/
+.venv/
+esp_code/**/secrets.h
+app_code/build/
+app_code/.dart_tool/
+*.apk
