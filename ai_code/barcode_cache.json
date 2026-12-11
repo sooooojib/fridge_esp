@@ -1,0 +1,13 @@
+{
+  "8901058001617": {
+    "barcode": "8901058001617",
+    "brand": null,
+    "category": "condiments_jars",
+    "format": "EAN_13",
+    "found": true,
+    "packaging_size": null,
+    "packaging_state": "opened_package",
+    "product_name": "Coffee",
+    "source": "gemini_vision"
+  }
+}

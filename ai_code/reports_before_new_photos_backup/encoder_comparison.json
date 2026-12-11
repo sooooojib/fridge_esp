@@ -1,0 +1,69 @@
+{
+  "subset_size": 6677,
+  "results": {
+    "mobileclip_s0": {
+      "dim": 512,
+      "logit_scale": 30.0,
+      "ms_per_image": 17.0,
+      "embed_seconds": 141,
+      "n_test": 1318,
+      "overall": 0.960546282245827,
+      "fish": 0.953416149068323,
+      "carps": 0.8935185185185185,
+      "non_fish": 0.9673590504451038,
+      "confident_share": 0.8915022761760243,
+      "confident_acc": 0.9940425531914894,
+      "own_photos": 0.99,
+      "own_confident_share": 0.95,
+      "own_errors": [
+        [
+          "Jhol Murgi \u2192 Lau Chingri",
+          1
+        ]
+      ],
+      "model_mb": 46,
+      "license": "Apple ML Research (same as current)"
+    },
+    "mobileclip_s2": {
+      "dim": 512,
+      "logit_scale": 30.0,
+      "ms_per_image": 54.0,
+      "embed_seconds": 393,
+      "n_test": 1318,
+      "overall": 0.9757207890743551,
+      "fish": 0.9627329192546584,
+      "carps": 0.9074074074074074,
+      "non_fish": 0.9881305637982196,
+      "confident_share": 0.9142640364188164,
+      "confident_acc": 0.9975103734439834,
+      "own_photos": 0.99,
+      "own_confident_share": 0.97,
+      "own_errors": [
+        [
+          "Buter Dal \u2192 Dal (Lentils)",
+          1
+        ]
+      ],
+      "model_mb": 143,
+      "license": "Apple ML Research"
+    },
+    "dinov2_small": {
+      "dim": 768,
+      "logit_scale": 30.0,
+      "ms_per_image": 19.5,
+      "embed_seconds": 179,
+      "n_test": 1318,
+      "overall": 0.9840667678300455,
+      "fish": 0.9798136645962733,
+      "carps": 0.9490740740740741,
+      "non_fish": 0.9881305637982196,
+      "confident_share": 0.9499241274658573,
+      "confident_acc": 0.9968051118210862,
+      "own_photos": 1.0,
+      "own_confident_share": 0.94,
+      "own_errors": [],
+      "model_mb": 88,
+      "license": "Apache 2.0"
+    }
+  }
+}

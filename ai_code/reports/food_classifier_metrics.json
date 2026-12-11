@@ -1,0 +1,441 @@
+{
+  "own_ablation": [
+    {
+      "setting": "Own photos only",
+      "acc": 0.9927007299270073,
+      "coverage": 0.9854014598540146,
+      "acc_confident": 0.9925925925925926,
+      "confident_wrong": 1,
+      "errors": [
+        [
+          [
+            "Buter Dal",
+            "Dal (Lentils)"
+          ],
+          1
+        ]
+      ],
+      "trusted": 0.781021897810219,
+      "trusted_wrong": 0
+    },
+    {
+      "setting": "Own + public (without fish)",
+      "acc": 0.9854014598540146,
+      "coverage": 0.9051094890510949,
+      "acc_confident": 1.0,
+      "confident_wrong": 0,
+      "errors": [
+        [
+          [
+            "Kola (Banana)",
+            "Kacha Kola (Plantain)"
+          ],
+          1
+        ],
+        [
+          [
+            "Kola (Banana)",
+            "Olkopi (Kohlrabi)"
+          ],
+          1
+        ]
+      ],
+      "trusted": 0.781021897810219,
+      "trusted_wrong": 0
+    },
+    {
+      "setting": "Own + all public datasets",
+      "acc": 0.9854014598540146,
+      "coverage": 0.8905109489051095,
+      "acc_confident": 1.0,
+      "confident_wrong": 0,
+      "errors": [
+        [
+          [
+            "Kola (Banana)",
+            "Kacha Kola (Plantain)"
+          ],
+          1
+        ],
+        [
+          [
+            "Kola (Banana)",
+            "Olkopi (Kohlrabi)"
+          ],
+          1
+        ]
+      ],
+      "trusted": 0.7664233576642335,
+      "trusted_wrong": 0
+    }
+  ],
+  "public": {
+    "n_test": 9727,
+    "acc": 0.9873547856481958,
+    "coverage": 0.9126143723655803,
+    "acc_confident": 0.9998873493297286,
+    "trusted_coverage": 0.8451732291559576,
+    "acc_trusted": 1.0,
+    "per_dataset": {
+      "banglavegnet": 0.9836956521739131,
+      "banglashak": 0.9747899159663865,
+      "bdfood33": 0.9904761904761905,
+      "bdveg12": 1.0,
+      "bdfruit7": 1.0,
+      "fruitgrade": 0.994729907773386,
+      "freshwaterfishbd28": 0.9829787234042553
+    },
+    "weakest": [
+      [
+        "Bandhakopi (Cabbage)",
+        0.6666666666666666,
+        6
+      ],
+      [
+        "Bhapa Pitha",
+        0.8571428571428571,
+        7
+      ],
+      [
+        "Kolmi Shak (Water Spinach)",
+        0.9,
+        10
+      ],
+      [
+        "Rui (Rohu)",
+        0.9170305676855895,
+        687
+      ],
+      [
+        "Pui Shak (Malabar Spinach)",
+        0.9230769230769231,
+        13
+      ],
+      [
+        "Shami Kabab",
+        0.9230769230769231,
+        13
+      ],
+      [
+        "Grass Carp",
+        0.9402985074626866,
+        67
+      ],
+      [
+        "Mrigel (Mrigal Carp)",
+        0.9596412556053812,
+        446
+      ],
+      [
+        "Taki (Spotted Snakehead)",
+        0.9772727272727273,
+        440
+      ],
+      [
+        "Carpio (Common Carp)",
+        0.9823008849557522,
+        113
+      ]
+    ],
+    "top_confusions": [
+      [
+        [
+          "Rui (Rohu)",
+          "Kalibaus (Orange-fin Labeo)"
+        ],
+        19
+      ],
+      [
+        [
+          "Rui (Rohu)",
+          "Grass Carp"
+        ],
+        16
+      ],
+      [
+        [
+          "Mrigel (Mrigal Carp)",
+          "Grass Carp"
+        ],
+        14
+      ],
+      [
+        [
+          "Rui (Rohu)",
+          "Mrigel (Mrigal Carp)"
+        ],
+        8
+      ],
+      [
+        [
+          "Rui (Rohu)",
+          "Carpio (Common Carp)"
+        ],
+        7
+      ],
+      [
+        [
+          "Taki (Spotted Snakehead)",
+          "Shol (Snakehead)"
+        ],
+        6
+      ],
+      [
+        [
+          "Katla (Catla)",
+          "Taki (Spotted Snakehead)"
+        ],
+        5
+      ],
+      [
+        [
+          "Rui (Rohu)",
+          "Taki (Spotted Snakehead)"
+        ],
+        4
+      ],
+      [
+        [
+          "Mrigel (Mrigal Carp)",
+          "Rui (Rohu)"
+        ],
+        2
+      ],
+      [
+        [
+          "Rui (Rohu)",
+          "Boal (Wallago Catfish)"
+        ],
+        2
+      ]
+    ]
+  },
+  "fish": {
+    "acc": 0.9829787234042553,
+    "fish_as_nonfish": 0.0,
+    "nonfish_as_fish": 0.00029568302779420464,
+    "per_species": [
+      [
+        "Rui (Rohu)",
+        0.9170305676855895
+      ],
+      [
+        "Grass Carp",
+        0.9402985074626866
+      ],
+      [
+        "Mrigel (Mrigal Carp)",
+        0.9596412556053812
+      ],
+      [
+        "Taki (Spotted Snakehead)",
+        0.9772727272727273
+      ],
+      [
+        "Carpio (Common Carp)",
+        0.9823008849557522
+      ],
+      [
+        "Katla (Catla)",
+        0.9841628959276018
+      ],
+      [
+        "Boal (Wallago Catfish)",
+        0.991044776119403
+      ],
+      [
+        "Foli (Bronze Featherback)",
+        0.9915254237288136
+      ],
+      [
+        "Pabda (Pabda Catfish)",
+        0.9945945945945946
+      ],
+      [
+        "Kalibaus (Orange-fin Labeo)",
+        0.9948979591836735
+      ],
+      [
+        "Ilish (Hilsa)",
+        0.9951923076923077
+      ],
+      [
+        "Tengra (Mystus Catfish)",
+        0.9966996699669967
+      ],
+      [
+        "Aair (Long-whiskered Catfish)",
+        0.9972602739726028
+      ],
+      [
+        "Chapila (River Shad)",
+        1.0
+      ],
+      [
+        "Deshi Puti (Olive Barb)",
+        1.0
+      ],
+      [
+        "Kalo Rui (Black Rohu)",
+        1.0
+      ],
+      [
+        "Koi (Climbing Perch)",
+        1.0
+      ],
+      [
+        "Magur (Walking Catfish)",
+        1.0
+      ],
+      [
+        "Mirror Carp",
+        1.0
+      ],
+      [
+        "Nilotica (Nile Tilapia)",
+        1.0
+      ],
+      [
+        "Pangas (Pangasius)",
+        1.0
+      ],
+      [
+        "Puti (Pool Barb)",
+        1.0
+      ],
+      [
+        "Shing (Stinging Catfish)",
+        1.0
+      ],
+      [
+        "Shol (Snakehead)",
+        1.0
+      ],
+      [
+        "Shorputi (Silver Barb)",
+        1.0
+      ],
+      [
+        "Silver Carp",
+        1.0
+      ],
+      [
+        "Tarabaim (Spiny Eel)",
+        1.0
+      ],
+      [
+        "Telapia (Tilapia)",
+        1.0
+      ]
+    ]
+  },
+  "grades": [
+    [
+      "Aam (Mango)",
+      0.9029126213592233,
+      0.006472491909385114,
+      618
+    ],
+    [
+      "Apel (Apple)",
+      0.9149377593360996,
+      0.002074688796680498,
+      482
+    ],
+    [
+      "Boroi (Jujube)",
+      0.9719222462203023,
+      0.0,
+      463
+    ],
+    [
+      "Kola (Banana)",
+      0.8978723404255319,
+      0.0,
+      470
+    ],
+    [
+      "Lotkon (Burmese Grape)",
+      0.8714285714285714,
+      0.0,
+      630
+    ],
+    [
+      "Pepe (Papaya)",
+      0.9288888888888889,
+      0.0,
+      450
+    ],
+    [
+      "Tomato",
+      0.850597609561753,
+      0.00597609561752988,
+      502
+    ]
+  ],
+  "grades_source": "Bangladeshi Fruit Grade classification",
+  "nonfood_tests": [
+    [
+      "non_food_rejection_demo.jpg",
+      "Dal (Lentils)",
+      0.5001968741416931,
+      false
+    ],
+    [
+      "pipeline_architecture.png",
+      "Pui Shak (Malabar Spinach)",
+      0.09642192721366882,
+      false
+    ],
+    [
+      "stage3_freshness_scorecard.png",
+      "Mrigel (Mrigal Carp)",
+      0.04901108145713806,
+      false
+    ],
+    [
+      "stage4_shelf_life_output.png",
+      "Pui Shak (Malabar Spinach)",
+      0.08909326046705246,
+      false
+    ]
+  ],
+  "open_set": {
+    "hidden": 25,
+    "photos": 1328,
+    "accepted_rate": 0.09337349397590361,
+    "worst": [
+      [
+        "Potol (Pointed Gourd)",
+        0.525,
+        "Shosha (Cucumber)"
+      ],
+      [
+        "Shakalu (Jicama)",
+        0.4117647058823529,
+        "Alu (Potato)"
+      ],
+      [
+        "Chicken Roast",
+        0.4,
+        "Mutton Leg Roast"
+      ],
+      [
+        "Shol (Snakehead)",
+        0.2625,
+        "Taki (Spotted Snakehead)"
+      ],
+      [
+        "Murgir Mangsho (Chicken Curry)",
+        0.10526315789473684,
+        "Dim Bhuna (Egg Curry)"
+      ],
+      [
+        "Deshi Puti (Olive Barb)",
+        0.1,
+        "Puti (Pool Barb)"
+      ]
+    ]
+  },
+  "eval_seconds": 156
+}

@@ -183,8 +183,15 @@ class LocalFreshnessModel:
         blemish_severity: int,
         printed_expiry_date: str | None,
         today_dt: datetime,
+        learned_states: tuple[float, float, float] | None = None,
+        learned_source: str = "",
     ) -> FreshnessPrediction:
-        """Predict deterministic freshness score (1-100) using MobileCLIP-S0 + OpenCV CIELAB."""
+        """Predict deterministic freshness score (1-100) using MobileCLIP-S0 + OpenCV CIELAB.
+
+        learned_states: optional (p_fresh, p_aging, p_spoiled) from the trained fruit freshness model
+        (fruit_freshness.py). When given, it replaces the zero-shot text-prompt probabilities; the
+        OpenCV blend and the mold/blemish safety cap are applied exactly as before.
+        """
         opencv_score = self._compute_opencv_physical_score(category, metrics, blemish_severity)
 
         # Sealed packages with valid printed EXP date use remaining days directly
@@ -199,23 +206,30 @@ class LocalFreshnessModel:
                     summary=f"OCR-calibrated sealed freshness ({final}%)",
                 )
 
-        fresh_p, aging_p, spoiled_p = self._build_prompts(item_name, category, packaging_state)
-        img_emb = self._embed_image(pil_img)
-        proto = np.vstack([
-            self._embed_prompt_group(fresh_p),
-            self._embed_prompt_group(aging_p),
-            self._embed_prompt_group(spoiled_p),
-        ])
-        sims = (img_emb @ proto.T)[0]
-        logits = sims * LOGIT_SCALE
-        probs = np.exp(logits - logits.max())
-        probs /= probs.sum()
-
-        p_fresh, p_aging, p_spoiled = float(probs[0]), float(probs[1]), float(probs[2])
+        if learned_states is not None:
+            p_fresh, p_aging, p_spoiled = learned_states
+            method = f"Learned fruit model[{learned_source}]"
+        else:
+            fresh_p, aging_p, spoiled_p = self._build_prompts(item_name, category, packaging_state)
+            img_emb = self._embed_image(pil_img)
+            proto = np.vstack([
+                self._embed_prompt_group(fresh_p),
+                self._embed_prompt_group(aging_p),
+                self._embed_prompt_group(spoiled_p),
+            ])
+            sims = (img_emb @ proto.T)[0]
+            logits = sims * LOGIT_SCALE
+            probs = np.exp(logits - logits.max())
+            probs /= probs.sum()
+            p_fresh, p_aging, p_spoiled = float(probs[0]), float(probs[1]), float(probs[2])
+            method = "MobileCLIP-S0 zero-shot"
         neural_score = round(p_fresh * 94.0 + p_aging * 58.0 + p_spoiled * 12.0)
 
         blended = (0.65 * neural_score) + (0.35 * opencv_score)
         if mold_or_rot_detected or blemish_severity >= 7:
+            blended = min(blended, 20.0)
+        # A trained model that is confident the fruit is spoiled counts as rot evidence too
+        if learned_states is not None and p_spoiled >= 0.80:
             blended = min(blended, 20.0)
 
         final_score = max(1, min(100, round(blended)))
@@ -224,7 +238,7 @@ class LocalFreshnessModel:
             neural_score=max(1, min(100, neural_score)),
             opencv_score=opencv_score,
             summary=(
-                f"MobileCLIP-S0(fresh={p_fresh:.2f}, aging={p_aging:.2f}, spoiled={p_spoiled:.2f}) "
+                f"{method}(fresh={p_fresh:.2f}, aging={p_aging:.2f}, spoiled={p_spoiled:.2f}) "
                 f"+ OpenCV({opencv_score}%)"
             ),
         )

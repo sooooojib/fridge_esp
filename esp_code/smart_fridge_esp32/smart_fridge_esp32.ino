@@ -1,12 +1,25 @@
 #include <Wire.h>
-#include <LiquidCrystal_I2C.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <WebServer.h>
 #include <time.h>
 #include "esp_camera.h"
+#include "esp_task_wdt.h"
 #include "secrets.h"
+#include <SPI.h>
+#include <Preferences.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_ILI9341.h>
+#include <XPT2046_Touchscreen.h>
+#include <ArduinoJson.h>
+#include <vector>
+#include "barlow_fonts.h"   // screen fonts (Barlow, open font licence)
+
+// 1 = SENSOR ONLY: display shows just the fridge air sensor (temp, humidity, gas).
+//     Camera, buttons, Wi-Fi and uploads are switched off.   0 = normal smart fridge.
+// The 2.8" touch display code is in tft_ui.ino.
+#define SENSOR_ONLY_MODE 0
 
 // ================= USER CONFIGURATION =================
 const char* WIFI_SSID       = SECRET_WIFI_SSID;
@@ -27,7 +40,7 @@ WebServer server(80);
 
 #define ILLUM_LED_PIN       41  // White Straw-Hat LED (via 2N2222 Base)
 #define RGB_FLASH_PIN       48  // Onboard WS2812 Smart RGB LED (kept OFF during capture)
-#define WIFI_LED_PIN        42  // Green Wi-Fi Status LED
+#define WIFI_LED_PIN        42  // old Wi-Fi LED: not used any more (kept off); the screen shows Wi-Fi
 #define BUZZER_PIN          3   // Passive Piezo Buzzer on GPIO 3
 
 // OV3660 Hardware Pinout
@@ -63,12 +76,8 @@ SystemState currentState = STATE_IDLE_FRIDGE;
 bool isCameraInitialized = false;
 bool isCapturing         = false;
 
-LiquidCrystal_I2C* lcd = nullptr;
-byte lcdAddress        = 0x27;
-bool lcdFound          = false;
-bool lcdBacklightOn    = true;
 uint32_t lastActivityTime = 0;
-const uint32_t LCD_TIMEOUT_MS = 30000;
+const uint32_t READY_TIMEOUT_MS = 30000;   // "Put food in" screen goes back home after 30 s
 
 uint8_t* lastPhotoBuffer = nullptr;
 size_t lastPhotoLen      = 0;
@@ -95,65 +104,185 @@ void soundNegativeUpload() {
 }
 
 // ================= DISPLAY & POWER ROUTINES =================
-void deinitCamera();
+void setCameraStandby(bool standby) {
+  if (!isCameraInitialized) return;
+  sensor_t *s = esp_camera_sensor_get();
+  if (s != nullptr) {
+    // OV3660 register 0x3008 bit 6 (0x40) = Software Power Down (keeps DMA intact without GDMA reinit lockups)
+    s->set_reg(s, 0x3008, 0x40, standby ? 0x40 : 0x00);
+    if (!standby) delay(30);
+  }
+}
 
 void enterIdlePowerMode() {
-  deinitCamera();
+  setCameraStandby(true);
   WiFi.setSleep(true);
 }
 
 void enterActivePowerMode() {
   WiFi.setSleep(false);
+  setCameraStandby(false);
 }
 
-static void pcfSendNibble(uint8_t nibble, uint8_t bl) {
-  Wire.beginTransmission(lcdAddress);
-  Wire.write(nibble | bl);         // Data setup with En LOW
-  Wire.endTransmission();
-  delayMicroseconds(2);
-  Wire.beginTransmission(lcdAddress);
-  Wire.write(nibble | bl | 0x04);  // En HIGH
-  Wire.endTransmission();
-  delayMicroseconds(2);
-  Wire.beginTransmission(lcdAddress);
-  Wire.write(nibble | bl);         // En LOW (latch nibble)
-  Wire.endTransmission();
-  delayMicroseconds(60);
+// ================= FRIDGE AIR SENSOR (ENS160 gas + AHT21 temp/humidity) =================
+// I2C wires: VIN->3V3, GND->GND, SDA->GPIO1, SCL->GPIO40 (ADD/CS/INT unconnected).
+// Small built-in driver, no extra libraries needed.
+#define AHT21_ADDR 0x38
+uint8_t  ens160Addr  = 0;          // 0x53 or 0x52 once found
+bool     aht21Found  = false;
+float    fridgeTempC = NAN, fridgeHumidity = NAN;
+uint8_t  airAqi = 0, airValidity = 3;   // AQI 1 (excellent) .. 5 (very bad); validity 0 = normal
+uint16_t airTvocPpb = 0, airEco2Ppm = 0;
+uint32_t lastSensorRead = 0, ahtTriggerTime = 0;
+bool     ahtMeasuring = false;
+const uint32_t SENSOR_PERIOD_MS = 5000;
+// Heater cycling: the ENS160 gas heater warms the board, so the AHT21 reads several degrees too high.
+// Cycle: heater OFF 2 min (board cools, temperature is read at the end) -> heater ON 8 min (3 min gas
+// warm-up, then valid gas readings). The display always shows the last good temperature and gas values.
+#define HEATER_CYCLING 1
+const uint32_t HEATER_OFF_MS  = 120000;   // heater off
+const uint32_t HEATER_COOL_MS = 90000;    // trust temperature only after this long with heater off
+const uint32_t HEATER_ON_MS   = 480000;   // heater on (gas sensing)
+bool     heaterOn = true, gasEverValid = false, firstTempPending = true;
+uint8_t  lastRawStatus = 0;
+uint32_t ahtBadReads = 0, ahtGoodReads = 0;
+uint32_t heaterPhaseStart = 0;
+float    rawTempC = NAN, rawHumidity = NAN;   // latest AHT21 reading (may include heater warmth)
+
+void setGasHeater(bool on, uint32_t now) {
+  uint8_t mode = on ? 0x02 : 0x01;   // 0x02 standard (heater on), 0x01 idle (heater off)
+  if (ens160Addr) { Wire.beginTransmission(ens160Addr); Wire.write(0x10); Wire.write(mode); Wire.endTransmission(); }
+  heaterOn = on;
+  heaterPhaseStart = now;
+  Serial.printf("[SENSOR] gas heater %s\n", on ? "ON (gas sensing)" : "OFF (cooling for temperature)");
 }
 
-void resyncLcd() {
-  if (!lcdFound || !lcd) return;
-  uint8_t bl = lcdBacklightOn ? 0x08 : 0x00;
-  // Fast 5 ms HD44780 4-bit nibble re-sync without calling Wire.begin()
-  pcfSendNibble(0x30, bl);
-  delay(5);
-  pcfSendNibble(0x30, bl);
-  delayMicroseconds(200);
-  pcfSendNibble(0x30, bl);
-  delayMicroseconds(200);
-  pcfSendNibble(0x20, bl);
-  lcd->command(0x28);  // 4-bit, 2-line, 5x8
-  lcd->command(0x0C);  // Display ON, cursor OFF
-  lcd->command(0x06);  // Entry mode: left-to-right
+static bool i2cWriteReg(uint8_t addr, uint8_t reg, const uint8_t* data, uint8_t n) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  for (uint8_t i = 0; i < n; i++) Wire.write(data[i]);
+  return Wire.endTransmission() == 0;
 }
 
-void wakeDisplay() {
-  lastActivityTime = millis();
-  if (!lcdBacklightOn && lcdFound && lcd) {
-    lcd->backlight();
-    lcdBacklightOn = true;
+static bool i2cReadReg(uint8_t addr, uint8_t reg, uint8_t* out, uint8_t n) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom(addr, n) != n) return false;
+  for (uint8_t i = 0; i < n; i++) out[i] = Wire.read();
+  return true;
+}
+
+void initAirSensor() {
+  // AHT21: calibrate if needed
+  Wire.beginTransmission(AHT21_ADDR);
+  if (Wire.endTransmission() == 0) {
+    aht21Found = true;
+    Wire.requestFrom((uint8_t)AHT21_ADDR, (uint8_t)1);
+    uint8_t st = Wire.available() ? Wire.read() : 0;
+    if ((st & 0x08) == 0) {
+      Wire.beginTransmission(AHT21_ADDR);
+      Wire.write(0xBE); Wire.write(0x08); Wire.write(0x00);
+      Wire.endTransmission();
+      delay(15);
+    }
   }
+  // ENS160: check PART_ID (0x0160), then STANDARD mode
+  const uint8_t candidates[] = {0x53, 0x52};
+  for (uint8_t a : candidates) {
+    uint8_t id[2];
+    if (i2cReadReg(a, 0x00, id, 2) && (id[0] | (id[1] << 8)) == 0x0160) { ens160Addr = a; break; }
+  }
+  if (ens160Addr) {
+    // Full init, same sequence as the ESPHome reference driver:
+    // reset -> idle -> clear command/GPR -> read firmware version -> standard (gas sensing)
+    uint8_t b;
+    b = 0xF0; i2cWriteReg(ens160Addr, 0x10, &b, 1); delay(20);    // OPMODE reset
+    b = 0x01; i2cWriteReg(ens160Addr, 0x10, &b, 1); delay(20);    // OPMODE idle
+    b = 0x00; i2cWriteReg(ens160Addr, 0x12, &b, 1); delay(11);    // COMMAND nop
+    b = 0xCC; i2cWriteReg(ens160Addr, 0x12, &b, 1); delay(11);    // COMMAND clear GPR
+    b = 0x0E; i2cWriteReg(ens160Addr, 0x12, &b, 1); delay(11);    // COMMAND get firmware version
+    uint8_t ver[3] = {0, 0, 0};
+    i2cReadReg(ens160Addr, 0x4C, ver, 3);
+    b = 0x02; i2cWriteReg(ens160Addr, 0x10, &b, 1); delay(20);    // OPMODE standard
+    uint8_t mode = 0, st = 0;
+    i2cReadReg(ens160Addr, 0x10, &mode, 1);
+    i2cReadReg(ens160Addr, 0x20, &st, 1);
+    Serial.printf("[SENSOR] ENS160 firmware %u.%u.%u, opmode=0x%02X (want 0x02), status=0x%02X validity=%u\n",
+                  ver[0], ver[1], ver[2], mode, st, (st >> 2) & 3);
+  }
+  Serial.printf("[SENSOR] AHT21 %s, ENS160 %s (0x%02X)\n", aht21Found ? "found" : "NOT found",
+                ens160Addr ? "found" : "NOT found", ens160Addr);
 }
 
-void lcdPrint(const char* line1, const char* line2) {
-  Serial.printf("[LCD] %s | %s\n", line1, line2);
-  if (!lcdFound || !lcd) return;
-  wakeDisplay();
-  char buf1[17], buf2[17];
-  snprintf(buf1, sizeof(buf1), "%-16s", line1);
-  snprintf(buf2, sizeof(buf2), "%-16s", line2);
-  lcd->setCursor(0, 0); lcd->print(buf1);
-  lcd->setCursor(0, 1); lcd->print(buf2);
+// Non-blocking: trigger the AHT21, read everything ~100 ms later.
+void updateAirSensor(uint32_t now) {
+  if (!aht21Found && !ens160Addr) return;
+  if (!ahtMeasuring && now - lastSensorRead >= SENSOR_PERIOD_MS) {
+    lastSensorRead = now;
+    if (aht21Found) {
+      Wire.beginTransmission(AHT21_ADDR);
+      Wire.write(0xAC); Wire.write(0x33); Wire.write(0x00);
+      Wire.endTransmission();
+    }
+    ahtTriggerTime = now;
+    ahtMeasuring = true;
+    return;
+  }
+  if (!ahtMeasuring || now - ahtTriggerTime < 100) return;
+  ahtMeasuring = false;
+
+  if (aht21Found && Wire.requestFrom((uint8_t)AHT21_ADDR, (uint8_t)7) == 7) {
+    uint8_t b[7];
+    for (int i = 0; i < 7; i++) b[i] = Wire.read();
+    uint8_t crc = 0xFF;   // AHT21 CRC-8 (poly 0x31) over the 6 data bytes: drops readings corrupted on the wires
+    for (int i = 0; i < 6; i++) {
+      crc ^= b[i];
+      for (int k = 0; k < 8; k++) crc = (crc & 0x80) ? (uint8_t)((crc << 1) ^ 0x31) : (uint8_t)(crc << 1);
+    }
+    if ((b[0] & 0x80) == 0 && crc == b[6]) ahtGoodReads++; else ahtBadReads++;
+    if ((b[0] & 0x80) == 0 && crc == b[6]) {   // not busy and not corrupted
+      uint32_t rawH = ((uint32_t)b[1] << 12) | ((uint32_t)b[2] << 4) | (b[3] >> 4);
+      uint32_t rawT = ((uint32_t)(b[3] & 0x0F) << 16) | ((uint32_t)b[4] << 8) | b[5];
+      rawHumidity = rawH * 100.0f / 1048576.0f;
+      rawTempC    = rawT * 200.0f / 1048576.0f - 50.0f;
+      // Trust it only when the board is cool: right after power-on, or after the heater was off long enough
+      bool cool = !HEATER_CYCLING || firstTempPending || !ens160Addr ||
+                  (!heaterOn && now - heaterPhaseStart >= HEATER_COOL_MS);
+      if (rawTempC < -40 || rawTempC > 85 || rawHumidity > 100) cool = false;   // impossible value
+      if (cool) { fridgeTempC = rawTempC; fridgeHumidity = rawHumidity; firstTempPending = false; }
+    }
+  }
+  if (ens160Addr) {
+    if (!isnan(fridgeTempC)) {   // give the gas sensor the real temperature/humidity
+      uint16_t t = (uint16_t)((fridgeTempC + 273.15f) * 64.0f);
+      uint16_t h = (uint16_t)(fridgeHumidity * 512.0f);
+      uint8_t comp[4] = {(uint8_t)(t & 0xFF), (uint8_t)(t >> 8), (uint8_t)(h & 0xFF), (uint8_t)(h >> 8)};
+      i2cWriteReg(ens160Addr, 0x13, comp, 4);
+    }
+    uint8_t st, d[5];
+    if (heaterOn && i2cReadReg(ens160Addr, 0x20, &st, 1) && i2cReadReg(ens160Addr, 0x21, d, 5)) {
+      airValidity = (st >> 2) & 0x03;
+      lastRawStatus = st;
+      // Use readings in normal mode (0) and in 'first start' (2): this board keeps flag 2 on for a long time
+      // but still measures. Skip only the 3-min warm-up (1) and invalid output (3).
+      if (airValidity == 0 || airValidity == 2) {
+        airAqi      = d[0] & 0x07;
+        airTvocPpb  = d[1] | (d[2] << 8);
+        airEco2Ppm  = d[3] | (d[4] << 8);
+        gasEverValid = true;
+      }
+    }
+    if (HEATER_CYCLING && gasEverValid) {   // keep the heater on until the first-start phase is finished
+      if (heaterOn && now - heaterPhaseStart >= HEATER_ON_MS)        setGasHeater(false, now);
+      else if (!heaterOn && now - heaterPhaseStart >= HEATER_OFF_MS) setGasHeater(true, now);
+    }
+  }
+  const char* v[] = {"ok", "warming up", "first start (~1 h)", "invalid"};
+  Serial.printf("[SENSOR] temp=%.1fC humidity=%.0f%% (raw now %.1fC) AQI=%u TVOC=%uppb eCO2=%uppm heater=%s gas=%s status=0x%02X up=%lumin aht ok/bad=%lu/%lu\n",
+                fridgeTempC, fridgeHumidity, rawTempC, airAqi, airTvocPpb, airEco2Ppm,
+                heaterOn ? "on" : "off", heaterOn ? v[airValidity & 3] : "paused", lastRawStatus, (unsigned long)(now / 60000), (unsigned long)ahtGoodReads, (unsigned long)ahtBadReads);
+  uiHomeUpdate();
 }
 
 void showFridgePrompt() {
@@ -161,13 +290,7 @@ void showFridgePrompt() {
   digitalWrite(ILLUM_LED_PIN, LOW);
   neopixelWrite(RGB_FLASH_PIN, 0, 0, 0);
   enterIdlePowerMode();
-  resyncLcd();
-
-  if (WiFi.status() == WL_CONNECTED) {
-    lcdPrint("     FRIDGE     ", "SELECT IN / OUT ");
-  } else {
-    lcdPrint(" FRIDGE (NO WF) ", "SELECT IN / OUT ");
-  }
+  uiShowHome();
 }
 
 // ================= CAMERA SETUP & CALIBRATION =================
@@ -205,7 +328,7 @@ bool initCamera() {
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
     Serial.printf("[CAMERA] Init error: 0x%x\n", err);
-    lcdPrint("CAMERA FAILED!", "CHECK SENSOR");
+    uiShowStatus(2, "Camera problem", "Check the camera cable");
     return false;
   }
 
@@ -237,27 +360,23 @@ bool initCamera() {
   return true;
 }
 
-void deinitCamera() {
-  if (!isCameraInitialized) return;
-  esp_camera_deinit();
-  isCameraInitialized = false;
-}
-
 // ================= CLOUD UPLOADER =================
-bool uploadToSupabase(uint8_t* imageBuffer, size_t imageLen, const char* actionType) {
+// Photo file name, e.g. input_20261209_134012_9bf4.jpg (the AI result row gets the same name)
+void makePhotoName(const char* actionType, char* filename, size_t n) {
   struct tm timeinfo;
-  char filename[64];
-
   if (getLocalTime(&timeinfo, 100)) {
-    snprintf(filename, sizeof(filename), "%s_%04d%02d%02d_%02d%02d%02d_%04x.jpg",
+    snprintf(filename, n, "%s_%04d%02d%02d_%02d%02d%02d_%04x.jpg",
              actionType,
              timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday,
              timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec,
              (unsigned int)(esp_random() & 0xFFFF));
   } else {
-    snprintf(filename, sizeof(filename), "%s_%lu_%04x.jpg",
+    snprintf(filename, n, "%s_%lu_%04x.jpg",
              actionType, (unsigned long)millis(), (unsigned int)(esp_random() & 0xFFFF));
   }
+}
+
+bool uploadToSupabase(uint8_t* imageBuffer, size_t imageLen, const char* filename) {
 
   char url[320];
   snprintf(url, sizeof(url), "%s/storage/v1/object/%s/%s",
@@ -265,26 +384,29 @@ bool uploadToSupabase(uint8_t* imageBuffer, size_t imageLen, const char* actionT
 
   Serial.printf("[CLOUD] Uploading %s (%u bytes)...\n", filename, (unsigned int)imageLen);
 
-  for (int attempt = 1; attempt <= 3; attempt++) {
+  for (int attempt = 1; attempt <= 2; attempt++) {
+    esp_task_wdt_reset();
     if (WiFi.status() != WL_CONNECTED) {
       Serial.printf("[CLOUD] Reconnecting Wi-Fi (attempt %d)...\n", attempt);
-      WiFi.disconnect();
       WiFi.reconnect();
       uint32_t tStart = millis();
-      while (WiFi.status() != WL_CONNECTED && (millis() - tStart < 4000)) delay(100);
+      while (WiFi.status() != WL_CONNECTED && (millis() - tStart < 2500)) {
+        delay(100);
+        esp_task_wdt_reset();
+      }
       if (WiFi.status() != WL_CONNECTED) {
-        delay(300);
+        delay(200);
         continue;
       }
     }
 
     WiFiClientSecure client;
     client.setInsecure();
-    client.setHandshakeTimeout(10);
+    client.setHandshakeTimeout(5);
 
     HTTPClient http;
-    http.setConnectTimeout(8000);
-    http.setTimeout(15000);
+    http.setConnectTimeout(4000);
+    http.setTimeout(8000);
     http.setReuse(false);
 
     if (!http.begin(client, url)) {
@@ -311,9 +433,62 @@ bool uploadToSupabase(uint8_t* imageBuffer, size_t imageLen, const char* actionT
   return false;
 }
 
+// ================= USB UPLOAD (laptop bridge: esp_code/usb_bridge.py) =================
+// If the laptop bridge answers over the USB cable, the photo is sent through it
+// (the laptop uploads to Supabase). Otherwise the normal Wi-Fi upload is used.
+#define USB_UPLOAD_ENABLED 1
+
+// 1 = got a line starting with okPrefix, 0 = got "@@ERR", -1 = timeout
+int waitForBridgeLine(const char* okPrefix, uint32_t timeoutMs) {
+  char line[48];
+  size_t n = 0;
+  uint32_t t0 = millis();
+  while (millis() - t0 < timeoutMs) {
+    esp_task_wdt_reset();
+    while (Serial.available()) {
+      char c = (char)Serial.read();
+      if (c == '\n' || c == '\r') {
+        line[n] = 0;
+        if (n > 0) {
+          if (strncmp(line, okPrefix, strlen(okPrefix)) == 0) return 1;
+          if (strncmp(line, "@@ERR", 5) == 0) return 0;
+        }
+        n = 0;
+      } else if (n < sizeof(line) - 1) {
+        line[n++] = c;
+      }
+    }
+    delay(5);
+  }
+  return -1;
+}
+
+bool uploadViaUsb(uint8_t* imageBuffer, size_t imageLen, const char* actionType, const char* filename) {
+  while (Serial.available()) Serial.read();
+  Serial.print("\n@@HELLO\n");
+  if (waitForBridgeLine("@@READY", 1500) != 1) {
+    Serial.println("[USB] No laptop bridge, using Wi-Fi");
+    return false;
+  }
+  Serial.printf("\n@@IMG %s %u %s\n", actionType, (unsigned int)imageLen, filename);
+  size_t sent = 0;
+  while (sent < imageLen) {
+    size_t chunk = imageLen - sent;
+    if (chunk > 1024) chunk = 1024;
+    Serial.write(imageBuffer + sent, chunk);
+    sent += chunk;
+    esp_task_wdt_reset();
+  }
+  Serial.flush();
+  Serial.print("\n@@END\n");
+  int r = waitForBridgeLine("@@OK", 20000);
+  Serial.printf("[USB] Upload %s\n", r == 1 ? "OK" : "FAILED");
+  return r == 1;
+}
+
 // ================= LOCAL WEB PREVIEW =================
 void handleRoot() {
-  wakeDisplay();
+  lastActivityTime = millis();
   if (lastPhotoLen == 0 || lastPhotoBuffer == nullptr) {
     server.send(200, "text/html",
       "<!DOCTYPE html><html><body style='font-family:sans-serif;text-align:center;padding:40px;background:#141414;color:#eee;'>"
@@ -364,7 +539,8 @@ void capturePhoto(const char* actionType) {
   }
 
   isCapturing = true;
-  lcdPrint("CAPTURING...", "HOLD STILL");
+  setCameraStandby(false);
+  uiShowStatus(3, "Taking the photo", "Hold still");
 
   // External white straw-hat LED only
   digitalWrite(ILLUM_LED_PIN, HIGH);
@@ -379,6 +555,7 @@ void capturePhoto(const char* actionType) {
   uint32_t warmStart = millis();
   int warmFrames = 0;
   while (warmFrames < MIN_WARMUP_FRAMES || (millis() - warmStart) < AEC_SETTLE_MS) {
+    esp_task_wdt_reset();
     camera_fb_t* warmup_fb = esp_camera_fb_get();
     if (warmup_fb) esp_camera_fb_return(warmup_fb);
     warmFrames++;
@@ -391,7 +568,7 @@ void capturePhoto(const char* actionType) {
 
   if (!fb) {
     soundNegativeUpload();
-    lcdPrint("CAPTURE FAILED!", "PLEASE TRY AGAIN");
+    uiShowStatus(2, "Photo failed", "Please try again");
     delay(2000);
     showFridgePrompt();
     isCapturing = false;
@@ -414,23 +591,31 @@ void capturePhoto(const char* actionType) {
     fb = nullptr;
   }
 
-  lcdPrint("UPLOADING...", "SENDING CLOUD");
-  bool uploaded = cached
-    ? uploadToSupabase(lastPhotoBuffer, lastPhotoLen, actionType)
-    : uploadToSupabase(fb->buf, fb->len, actionType);
+  uiShowStatus(3, "Sending the photo", "The AI is checking your food");
+  uint8_t* photoBuf = cached ? lastPhotoBuffer : fb->buf;
+  size_t photoLen = cached ? lastPhotoLen : fb->len;
+  char photoName[64];
+  makePhotoName(actionType, photoName, sizeof(photoName));
+  bool uploaded = USB_UPLOAD_ENABLED && uploadViaUsb(photoBuf, photoLen, actionType, photoName);
+  if (!uploaded) uploaded = uploadToSupabase(photoBuf, photoLen, photoName);
 
   if (fb != nullptr) esp_camera_fb_return(fb);
 
   if (uploaded) {
     soundPositiveUpload();
-    lcdPrint("UPLOAD COMPLETE!", "SAVED TO CLOUD  ");
-    delay(1500);
+    // wait for the AI result on the screen (review.ino) instead of going home
+    currentState = STATE_IDLE_FRIDGE;
+    digitalWrite(ILLUM_LED_PIN, LOW);
+    enterIdlePowerMode();
+    isCapturing = false;
+    startAiWait(photoName, strcmp(actionType, "input") == 0);
+    return;
   } else {
     soundNegativeUpload();
     if (WiFi.status() == WL_CONNECTED) {
-      lcdPrint(" UPLOAD FAILED! ", "PLEASE TRY AGAIN");
+      uiShowStatus(2, "Sending failed", "Please try again");
     } else {
-      lcdPrint("NO WI-FI ACCESS!", "PLEASE TRY AGAIN");
+      uiShowStatus(2, "No Wi-Fi", "Please try again");
     }
     delay(2200);
   }
@@ -458,41 +643,19 @@ void setup() {
   tone(BUZZER_PIN, 2000, 100);
 
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN, 40000);
+  Wire.setTimeOut(20);
   delay(50);
-  const byte lcdCandidates[] = {0x27, 0x3F};
-  lcdAddress = 0x27;
-  for (byte addr : lcdCandidates) {
-    Wire.beginTransmission(addr);
-    if (Wire.endTransmission() == 0) {
-      lcdAddress = addr;
-      lcdFound = true;
-      Serial.printf("[LCD] Found at 0x%02X\n", addr);
-      break;
-    }
-  }
-  if (!lcdFound) {
-    Serial.println("[LCD] Not found at 0x27 or 0x3F! Scanning bus...");
-    for (byte a = 1; a < 127; a++) {
-      Wire.beginTransmission(a);
-      if (Wire.endTransmission() == 0) {
-        Serial.printf("[I2C] Device responded at 0x%02X\n", a);
-      }
-    }
-  }
+  uiBegin();
+  lastActivityTime = millis();
+  uiShowStatus(3, "Starting up", "Connecting to Wi-Fi...");
 
-  if (lcdFound) {
-    lcd = new LiquidCrystal_I2C(lcdAddress, 16, 2);
-    lcd->init();
-    Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN, 40000);
-    lcdBacklightOn = true;
-    resyncLcd();
-    lcd->backlight();
-    lcd->clear();
-    lastActivityTime = millis();
-    lcdPrint("SMART FRIDGE", "CONNECTING WF...");
-    Serial.println("[LCD] Init complete.");
-  }
-
+  initAirSensor();
+#if SENSOR_ONLY_MODE
+  WiFi.mode(WIFI_OFF);
+  if (!aht21Found && !ens160Addr) { uiShowStatus(2, "Sensor not found", "Check the wires"); delay(3000); }
+  uiShowHome();
+  return;   // skip camera, Wi-Fi, web server
+#endif
   initCamera();
 
   WiFi.disconnect(true, true);
@@ -510,30 +673,35 @@ void setup() {
   }
 
   if (WiFi.status() == WL_CONNECTED) {
-    digitalWrite(WIFI_LED_PIN, HIGH);
     configTime(6 * 3600, 0, "pool.ntp.org", "time.google.com");
-    lcdPrint("WIFI CONNECTED! ", WiFi.localIP().toString().c_str());
+    uiShowStatus(0, "Wi-Fi connected", WiFi.localIP().toString().c_str());
     tone(BUZZER_PIN, 2400, 100);
     delay(1500);
   } else {
-    digitalWrite(WIFI_LED_PIN, LOW);
-    lcdPrint("WIFI FAILED!    ", "OFFLINE MODE    ");
+    uiShowStatus(1, "No Wi-Fi", "Working offline for now");
     tone(BUZZER_PIN, 500, 300);
-    for (int i = 0; i < 5; i++) {
-      digitalWrite(WIFI_LED_PIN, HIGH); delay(120);
-      digitalWrite(WIFI_LED_PIN, LOW);  delay(120);
-    }
+    delay(1500);
   }
 
   server.on("/", handleRoot);
   server.on("/photo.jpg", handlePhotoJpg);
   server.begin();
 
+  esp_task_wdt_config_t twdt_cfg = {
+    .timeout_ms = 30000,
+    .idle_core_mask = 0,
+    .trigger_panic = true,
+  };
+  if (esp_task_wdt_reconfigure(&twdt_cfg) == ESP_ERR_INVALID_STATE) {
+    esp_task_wdt_init(&twdt_cfg);
+  }
+  esp_task_wdt_add(NULL);
+
   showFridgePrompt();
 }
 
 void handleButton(int pin, int& lastReading, int& btnState, uint32_t& lastDebounce,
-                  SystemState readyState, const char* readyLine1, const char* actionType,
+                  SystemState readyState, const char* actionType,
                   uint32_t now) {
   int reading = digitalRead(pin);
   if (reading != lastReading) lastDebounce = now;
@@ -541,13 +709,14 @@ void handleButton(int pin, int& lastReading, int& btnState, uint32_t& lastDeboun
     if (reading != btnState) {
       btnState = reading;
       if (btnState == LOW && !isCapturing) {
-        wakeDisplay();
+        lastActivityTime = now;
+        if (reviewBusy()) reviewCancel();   // a button press leaves the AI review (the photo stays pending)
         soundButtonClick();
         if (currentState != readyState) {
           currentState = readyState;
           enterActivePowerMode();
-          lcdPrint(readyLine1, "CLICK TO CAPTURE");
-          initCamera();
+          uiShowReady(readyState == STATE_INPUT_READY);
+          if (!isCameraInitialized) initCamera();
         } else {
           enterActivePowerMode();
           capturePhoto(actionType);
@@ -560,26 +729,39 @@ void handleButton(int pin, int& lastReading, int& btnState, uint32_t& lastDeboun
 
 // ================= MAIN LOOP =================
 void loop() {
+#if SENSOR_ONLY_MODE
+  {
+    uint32_t now = millis();
+    updateAirSensor(now);
+    uiLoop(now);
+    delay(20);
+    return;
+  }
+#endif
+  esp_task_wdt_reset();
   server.handleClient();
   uint32_t now = millis();
 
-  if (lcdBacklightOn && (now - lastActivityTime > LCD_TIMEOUT_MS)) {
-    if (lcdFound && lcd) {
-      lcd->noBacklight();
-      lcdBacklightOn = false;
-    }
-    if (currentState != STATE_IDLE_FRIDGE) showFridgePrompt();
-  }
+  if (currentState != STATE_IDLE_FRIDGE && now - lastActivityTime > READY_TIMEOUT_MS) showFridgePrompt();
 
   if (now - lastWiFiPollTime > 3000) {
     lastWiFiPollTime = now;
-    digitalWrite(WIFI_LED_PIN, (WiFi.status() == WL_CONNECTED) ? HIGH : LOW);
+    bool wifiUp = (WiFi.status() == WL_CONNECTED);
+    static bool clockStarted = false;   // Wi-Fi came up after boot: start the clock (NTP) once
+    if (wifiUp && !clockStarted) { clockStarted = true; configTime(6 * 3600, 0, "pool.ntp.org", "time.google.com"); }
   }
 
   handleButton(INPUT_BUTTON_PIN, lastInputReading, inputBtnState, lastInputDebounceTime,
-               STATE_INPUT_READY, "INPUT CAM READY", "input", now);
+               STATE_INPUT_READY, "input", now);
   handleButton(OUTPUT_BUTTON_PIN, lastOutputReading, outputBtnState, lastOutputDebounceTime,
-               STATE_OUTPUT_READY, "OUTPUT CAM READY", "output", now);
+               STATE_OUTPUT_READY, "output", now);
 
-  delay(!lcdBacklightOn ? 40 : 15);
+  if (!isCapturing) {
+    updateAirSensor(now);
+    updateFridgeContents(now);
+    reviewLoop(now);
+    uiLoop(now);
+  }
+
+  delay(15);
 }

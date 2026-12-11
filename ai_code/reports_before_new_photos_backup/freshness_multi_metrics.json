@@ -1,0 +1,1545 @@
+{
+  "sources": [
+    "fruitgrade",
+    "agrifreshnet",
+    "freshrotten16"
+  ],
+  "n": 14015,
+  "foods": [
+    "Aam (Mango)",
+    "Anaros (Pineapple)",
+    "Angur (Grape)",
+    "Apel (Apple)",
+    "Begun (Eggplant)",
+    "Boroi (Jujube)",
+    "Dalim (Pomegranate)",
+    "Kola (Banana)",
+    "Komola (Orange)",
+    "Korola (Bitter Gourd)",
+    "Lotkon (Burmese Grape)",
+    "Pepe (Papaya)",
+    "Peyara (Guava)",
+    "Shosha (Cucumber)",
+    "Strawberry",
+    "Tomato"
+  ],
+  "scale": 5.0,
+  "nll": {
+    "3.0": 0.1900795424514375,
+    "5.0": 0.1571556483415935,
+    "10.0": 0.31024889510693715
+  },
+  "overall": {
+    "clean": {
+      "n": 14015,
+      "acc": 0.9472707813057438,
+      "spoiled_vs_not_acc": 0.9836603638958259,
+      "fresh_vs_spoiled": 0.0028540849090260435,
+      "nll": 0.1571556483415935,
+      "coverage": 1.0,
+      "acc_trusted": 0.9472707813057438,
+      "fresh_vs_spoiled_trusted": 0.0028540849090260435
+    },
+    "cam": {
+      "n": 14015,
+      "acc": 0.8488048519443453,
+      "spoiled_vs_not_acc": 0.9352122725651089,
+      "fresh_vs_spoiled": 0.02240456653585444,
+      "nll": 0.3810791170422144,
+      "coverage": 1.0,
+      "acc_trusted": 0.8488048519443453,
+      "fresh_vs_spoiled_trusted": 0.02240456653585444
+    },
+    "cam_gated": {
+      "n": 14015,
+      "acc": 0.8488048519443453,
+      "spoiled_vs_not_acc": 0.9352122725651089,
+      "fresh_vs_spoiled": 0.02240456653585444,
+      "nll": 0.3810791170422144,
+      "coverage": 0.7422761327149483,
+      "acc_trusted": 0.9155051427472845,
+      "fresh_vs_spoiled_trusted": 0.008651350571950399
+    }
+  },
+  "per_food": {
+    "Aam (Mango)": {
+      "n": 618,
+      "sources": [
+        "fruitgrade"
+      ],
+      "states": [
+        251,
+        250,
+        117
+      ],
+      "clean": {
+        "n": 618,
+        "acc": 0.9029126213592233,
+        "spoiled_vs_not_acc": 0.982200647249191,
+        "fresh_vs_spoiled": 0.006472491909385114,
+        "nll": 0.2616833401392776,
+        "coverage": 1.0,
+        "acc_trusted": 0.9029126213592233,
+        "fresh_vs_spoiled_trusted": 0.006472491909385114
+      },
+      "cam": {
+        "n": 618,
+        "acc": 0.8398058252427184,
+        "spoiled_vs_not_acc": 0.9724919093851133,
+        "fresh_vs_spoiled": 0.012944983818770227,
+        "nll": 0.4182819299543922,
+        "coverage": 1.0,
+        "acc_trusted": 0.8398058252427184,
+        "fresh_vs_spoiled_trusted": 0.012944983818770227
+      },
+      "cam_gated": {
+        "n": 618,
+        "acc": 0.8398058252427184,
+        "spoiled_vs_not_acc": 0.9724919093851133,
+        "fresh_vs_spoiled": 0.012944983818770227,
+        "nll": 0.4182819299543922,
+        "coverage": 0.7540453074433657,
+        "acc_trusted": 0.8819742489270386,
+        "fresh_vs_spoiled_trusted": 0.008583690987124463
+      }
+    },
+    "Anaros (Pineapple)": {
+      "n": 900,
+      "sources": [
+        "agrifreshnet"
+      ],
+      "states": [
+        300,
+        300,
+        300
+      ],
+      "clean": {
+        "n": 900,
+        "acc": 0.9733333333333334,
+        "spoiled_vs_not_acc": 0.99,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.1208884269254221,
+        "coverage": 1.0,
+        "acc_trusted": 0.9733333333333334,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cam": {
+        "n": 900,
+        "acc": 0.8644444444444445,
+        "spoiled_vs_not_acc": 0.9066666666666666,
+        "fresh_vs_spoiled": 0.04555555555555556,
+        "nll": 0.3800749844606857,
+        "coverage": 1.0,
+        "acc_trusted": 0.8644444444444445,
+        "fresh_vs_spoiled_trusted": 0.04555555555555556
+      },
+      "cam_gated": {
+        "n": 900,
+        "acc": 0.8644444444444445,
+        "spoiled_vs_not_acc": 0.9066666666666666,
+        "fresh_vs_spoiled": 0.04555555555555556,
+        "nll": 0.3800749844606857,
+        "coverage": 0.7388888888888889,
+        "acc_trusted": 0.9157894736842105,
+        "fresh_vs_spoiled_trusted": 0.02556390977443609
+      }
+    },
+    "Angur (Grape)": {
+      "n": 400,
+      "sources": [
+        "freshrotten16"
+      ],
+      "states": [
+        200,
+        0,
+        200
+      ],
+      "clean": {
+        "n": 400,
+        "acc": 0.99,
+        "spoiled_vs_not_acc": 0.99,
+        "fresh_vs_spoiled": 0.01,
+        "nll": 0.030042268314787915,
+        "coverage": 1.0,
+        "acc_trusted": 0.99,
+        "fresh_vs_spoiled_trusted": 0.01
+      },
+      "cam": {
+        "n": 400,
+        "acc": 0.9375,
+        "spoiled_vs_not_acc": 0.9375,
+        "fresh_vs_spoiled": 0.0625,
+        "nll": 0.17278533571084898,
+        "coverage": 1.0,
+        "acc_trusted": 0.9375,
+        "fresh_vs_spoiled_trusted": 0.0625
+      },
+      "cam_gated": {
+        "n": 400,
+        "acc": 0.9375,
+        "spoiled_vs_not_acc": 0.9375,
+        "fresh_vs_spoiled": 0.0625,
+        "nll": 0.17278533571084898,
+        "coverage": 0.84,
+        "acc_trusted": 0.9761904761904762,
+        "fresh_vs_spoiled_trusted": 0.023809523809523808
+      }
+    },
+    "Apel (Apple)": {
+      "n": 882,
+      "sources": [
+        "freshrotten16",
+        "fruitgrade"
+      ],
+      "states": [
+        398,
+        172,
+        312
+      ],
+      "clean": {
+        "n": 882,
+        "acc": 0.9489795918367347,
+        "spoiled_vs_not_acc": 0.9931972789115646,
+        "fresh_vs_spoiled": 0.003401360544217687,
+        "nll": 0.13998122681580477,
+        "coverage": 1.0,
+        "acc_trusted": 0.9489795918367347,
+        "fresh_vs_spoiled_trusted": 0.003401360544217687
+      },
+      "cam": {
+        "n": 882,
+        "acc": 0.8820861678004536,
+        "spoiled_vs_not_acc": 0.9546485260770975,
+        "fresh_vs_spoiled": 0.026077097505668934,
+        "nll": 0.34172188199002146,
+        "coverage": 1.0,
+        "acc_trusted": 0.8820861678004536,
+        "fresh_vs_spoiled_trusted": 0.026077097505668934
+      },
+      "cam_gated": {
+        "n": 882,
+        "acc": 0.8820861678004536,
+        "spoiled_vs_not_acc": 0.9546485260770975,
+        "fresh_vs_spoiled": 0.026077097505668934,
+        "nll": 0.34172188199002146,
+        "coverage": 0.7709750566893424,
+        "acc_trusted": 0.9323529411764706,
+        "fresh_vs_spoiled_trusted": 0.008823529411764706
+      }
+    },
+    "Begun (Eggplant)": {
+      "n": 900,
+      "sources": [
+        "agrifreshnet"
+      ],
+      "states": [
+        300,
+        300,
+        300
+      ],
+      "clean": {
+        "n": 900,
+        "acc": 0.9188888888888889,
+        "spoiled_vs_not_acc": 0.9666666666666667,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.2138658933238345,
+        "coverage": 1.0,
+        "acc_trusted": 0.9188888888888889,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cam": {
+        "n": 900,
+        "acc": 0.8188888888888889,
+        "spoiled_vs_not_acc": 0.94,
+        "fresh_vs_spoiled": 0.016666666666666666,
+        "nll": 0.4372132038288781,
+        "coverage": 1.0,
+        "acc_trusted": 0.8188888888888889,
+        "fresh_vs_spoiled_trusted": 0.016666666666666666
+      },
+      "cam_gated": {
+        "n": 900,
+        "acc": 0.8188888888888889,
+        "spoiled_vs_not_acc": 0.94,
+        "fresh_vs_spoiled": 0.016666666666666666,
+        "nll": 0.4372132038288781,
+        "coverage": 0.6911111111111111,
+        "acc_trusted": 0.8906752411575563,
+        "fresh_vs_spoiled_trusted": 0.0
+      }
+    },
+    "Boroi (Jujube)": {
+      "n": 863,
+      "sources": [
+        "freshrotten16",
+        "fruitgrade"
+      ],
+      "states": [
+        349,
+        164,
+        350
+      ],
+      "clean": {
+        "n": 863,
+        "acc": 0.9895712630359212,
+        "spoiled_vs_not_acc": 0.996523754345307,
+        "fresh_vs_spoiled": 0.0034762456546929316,
+        "nll": 0.051671287654529045,
+        "coverage": 1.0,
+        "acc_trusted": 0.9895712630359212,
+        "fresh_vs_spoiled_trusted": 0.0034762456546929316
+      },
+      "cam": {
+        "n": 863,
+        "acc": 0.895712630359212,
+        "spoiled_vs_not_acc": 0.9351100811123986,
+        "fresh_vs_spoiled": 0.023174971031286212,
+        "nll": 0.29243433637815514,
+        "coverage": 1.0,
+        "acc_trusted": 0.895712630359212,
+        "fresh_vs_spoiled_trusted": 0.023174971031286212
+      },
+      "cam_gated": {
+        "n": 863,
+        "acc": 0.895712630359212,
+        "spoiled_vs_not_acc": 0.9351100811123986,
+        "fresh_vs_spoiled": 0.023174971031286212,
+        "nll": 0.29243433637815514,
+        "coverage": 0.7740440324449595,
+        "acc_trusted": 0.9595808383233533,
+        "fresh_vs_spoiled_trusted": 0.004491017964071856
+      }
+    },
+    "Dalim (Pomegranate)": {
+      "n": 400,
+      "sources": [
+        "freshrotten16"
+      ],
+      "states": [
+        200,
+        0,
+        200
+      ],
+      "clean": {
+        "n": 400,
+        "acc": 0.9825,
+        "spoiled_vs_not_acc": 0.9825,
+        "fresh_vs_spoiled": 0.0175,
+        "nll": 0.038400789321277974,
+        "coverage": 1.0,
+        "acc_trusted": 0.9825,
+        "fresh_vs_spoiled_trusted": 0.0175
+      },
+      "cam": {
+        "n": 400,
+        "acc": 0.95,
+        "spoiled_vs_not_acc": 0.95,
+        "fresh_vs_spoiled": 0.05,
+        "nll": 0.16048592553362492,
+        "coverage": 1.0,
+        "acc_trusted": 0.95,
+        "fresh_vs_spoiled_trusted": 0.05
+      },
+      "cam_gated": {
+        "n": 400,
+        "acc": 0.95,
+        "spoiled_vs_not_acc": 0.95,
+        "fresh_vs_spoiled": 0.05,
+        "nll": 0.16048592553362492,
+        "coverage": 0.86,
+        "acc_trusted": 0.9796511627906976,
+        "fresh_vs_spoiled_trusted": 0.020348837209302327
+      }
+    },
+    "Kola (Banana)": {
+      "n": 1770,
+      "sources": [
+        "agrifreshnet",
+        "freshrotten16",
+        "fruitgrade"
+      ],
+      "states": [
+        656,
+        485,
+        629
+      ],
+      "clean": {
+        "n": 1770,
+        "acc": 0.9361581920903955,
+        "spoiled_vs_not_acc": 0.9870056497175141,
+        "fresh_vs_spoiled": 0.0005649717514124294,
+        "nll": 0.18465445812247003,
+        "coverage": 1.0,
+        "acc_trusted": 0.9361581920903955,
+        "fresh_vs_spoiled_trusted": 0.0005649717514124294
+      },
+      "cam": {
+        "n": 1770,
+        "acc": 0.8378531073446328,
+        "spoiled_vs_not_acc": 0.9480225988700565,
+        "fresh_vs_spoiled": 0.01638418079096045,
+        "nll": 0.397266854299985,
+        "coverage": 1.0,
+        "acc_trusted": 0.8378531073446328,
+        "fresh_vs_spoiled_trusted": 0.01638418079096045
+      },
+      "cam_gated": {
+        "n": 1770,
+        "acc": 0.8378531073446328,
+        "spoiled_vs_not_acc": 0.9480225988700565,
+        "fresh_vs_spoiled": 0.01638418079096045,
+        "nll": 0.397266854299985,
+        "coverage": 0.7711864406779662,
+        "acc_trusted": 0.9084249084249084,
+        "fresh_vs_spoiled_trusted": 0.005860805860805861
+      }
+    },
+    "Komola (Orange)": {
+      "n": 1300,
+      "sources": [
+        "agrifreshnet",
+        "freshrotten16"
+      ],
+      "states": [
+        500,
+        300,
+        500
+      ],
+      "clean": {
+        "n": 1300,
+        "acc": 0.9730769230769231,
+        "spoiled_vs_not_acc": 0.9915384615384616,
+        "fresh_vs_spoiled": 0.0038461538461538464,
+        "nll": 0.10252820658938727,
+        "coverage": 1.0,
+        "acc_trusted": 0.9730769230769231,
+        "fresh_vs_spoiled_trusted": 0.0038461538461538464
+      },
+      "cam": {
+        "n": 1300,
+        "acc": 0.8730769230769231,
+        "spoiled_vs_not_acc": 0.9261538461538461,
+        "fresh_vs_spoiled": 0.047692307692307694,
+        "nll": 0.344111594003965,
+        "coverage": 1.0,
+        "acc_trusted": 0.8730769230769231,
+        "fresh_vs_spoiled_trusted": 0.047692307692307694
+      },
+      "cam_gated": {
+        "n": 1300,
+        "acc": 0.8730769230769231,
+        "spoiled_vs_not_acc": 0.9261538461538461,
+        "fresh_vs_spoiled": 0.047692307692307694,
+        "nll": 0.344111594003965,
+        "coverage": 0.7407692307692307,
+        "acc_trusted": 0.936656282450675,
+        "fresh_vs_spoiled_trusted": 0.023883696780893044
+      }
+    },
+    "Korola (Bitter Gourd)": {
+      "n": 900,
+      "sources": [
+        "agrifreshnet"
+      ],
+      "states": [
+        300,
+        300,
+        300
+      ],
+      "clean": {
+        "n": 900,
+        "acc": 0.9788888888888889,
+        "spoiled_vs_not_acc": 0.9833333333333333,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.10195704767894566,
+        "coverage": 1.0,
+        "acc_trusted": 0.9788888888888889,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cam": {
+        "n": 900,
+        "acc": 0.8588888888888889,
+        "spoiled_vs_not_acc": 0.9144444444444444,
+        "fresh_vs_spoiled": 0.0022222222222222222,
+        "nll": 0.35570883673184545,
+        "coverage": 1.0,
+        "acc_trusted": 0.8588888888888889,
+        "fresh_vs_spoiled_trusted": 0.0022222222222222222
+      },
+      "cam_gated": {
+        "n": 900,
+        "acc": 0.8588888888888889,
+        "spoiled_vs_not_acc": 0.9144444444444444,
+        "fresh_vs_spoiled": 0.0022222222222222222,
+        "nll": 0.35570883673184545,
+        "coverage": 0.7266666666666667,
+        "acc_trusted": 0.9159021406727829,
+        "fresh_vs_spoiled_trusted": 0.0
+      }
+    },
+    "Lotkon (Burmese Grape)": {
+      "n": 630,
+      "sources": [
+        "fruitgrade"
+      ],
+      "states": [
+        308,
+        157,
+        165
+      ],
+      "clean": {
+        "n": 630,
+        "acc": 0.8206349206349206,
+        "spoiled_vs_not_acc": 0.9714285714285714,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.4028191310252531,
+        "coverage": 1.0,
+        "acc_trusted": 0.8206349206349206,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cam": {
+        "n": 630,
+        "acc": 0.692063492063492,
+        "spoiled_vs_not_acc": 0.9301587301587302,
+        "fresh_vs_spoiled": 0.014285714285714285,
+        "nll": 0.6559398746487838,
+        "coverage": 1.0,
+        "acc_trusted": 0.692063492063492,
+        "fresh_vs_spoiled_trusted": 0.014285714285714285
+      },
+      "cam_gated": {
+        "n": 630,
+        "acc": 0.692063492063492,
+        "spoiled_vs_not_acc": 0.9301587301587302,
+        "fresh_vs_spoiled": 0.014285714285714285,
+        "nll": 0.6559398746487838,
+        "coverage": 0.6238095238095238,
+        "acc_trusted": 0.7709923664122137,
+        "fresh_vs_spoiled_trusted": 0.005089058524173028
+      }
+    },
+    "Pepe (Papaya)": {
+      "n": 1350,
+      "sources": [
+        "agrifreshnet",
+        "fruitgrade"
+      ],
+      "states": [
+        451,
+        447,
+        452
+      ],
+      "clean": {
+        "n": 1350,
+        "acc": 0.9414814814814815,
+        "spoiled_vs_not_acc": 0.9948148148148148,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.18954103086715549,
+        "coverage": 1.0,
+        "acc_trusted": 0.9414814814814815,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cam": {
+        "n": 1350,
+        "acc": 0.7985185185185185,
+        "spoiled_vs_not_acc": 0.9274074074074075,
+        "fresh_vs_spoiled": 0.00962962962962963,
+        "nll": 0.46814072059167083,
+        "coverage": 1.0,
+        "acc_trusted": 0.7985185185185185,
+        "fresh_vs_spoiled_trusted": 0.00962962962962963
+      },
+      "cam_gated": {
+        "n": 1350,
+        "acc": 0.7985185185185185,
+        "spoiled_vs_not_acc": 0.9274074074074075,
+        "fresh_vs_spoiled": 0.00962962962962963,
+        "nll": 0.46814072059167083,
+        "coverage": 0.6748148148148149,
+        "acc_trusted": 0.889132821075741,
+        "fresh_vs_spoiled_trusted": 0.0021953896816684962
+      }
+    },
+    "Peyara (Guava)": {
+      "n": 400,
+      "sources": [
+        "freshrotten16"
+      ],
+      "states": [
+        200,
+        0,
+        200
+      ],
+      "clean": {
+        "n": 400,
+        "acc": 0.9975,
+        "spoiled_vs_not_acc": 0.9975,
+        "fresh_vs_spoiled": 0.0025,
+        "nll": 0.005683140784803546,
+        "coverage": 1.0,
+        "acc_trusted": 0.9975,
+        "fresh_vs_spoiled_trusted": 0.0025
+      },
+      "cam": {
+        "n": 400,
+        "acc": 0.99,
+        "spoiled_vs_not_acc": 0.99,
+        "fresh_vs_spoiled": 0.01,
+        "nll": 0.05321912356309955,
+        "coverage": 1.0,
+        "acc_trusted": 0.99,
+        "fresh_vs_spoiled_trusted": 0.01
+      },
+      "cam_gated": {
+        "n": 400,
+        "acc": 0.99,
+        "spoiled_vs_not_acc": 0.99,
+        "fresh_vs_spoiled": 0.01,
+        "nll": 0.05321912356309955,
+        "coverage": 0.945,
+        "acc_trusted": 1.0,
+        "fresh_vs_spoiled_trusted": 0.0
+      }
+    },
+    "Shosha (Cucumber)": {
+      "n": 900,
+      "sources": [
+        "agrifreshnet"
+      ],
+      "states": [
+        300,
+        300,
+        300
+      ],
+      "clean": {
+        "n": 900,
+        "acc": 0.9755555555555555,
+        "spoiled_vs_not_acc": 0.9833333333333333,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.091756136084662,
+        "coverage": 1.0,
+        "acc_trusted": 0.9755555555555555,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cam": {
+        "n": 900,
+        "acc": 0.87,
+        "spoiled_vs_not_acc": 0.96,
+        "fresh_vs_spoiled": 0.0033333333333333335,
+        "nll": 0.35324871862255525,
+        "coverage": 1.0,
+        "acc_trusted": 0.87,
+        "fresh_vs_spoiled_trusted": 0.0033333333333333335
+      },
+      "cam_gated": {
+        "n": 900,
+        "acc": 0.87,
+        "spoiled_vs_not_acc": 0.96,
+        "fresh_vs_spoiled": 0.0033333333333333335,
+        "nll": 0.35324871862255525,
+        "coverage": 0.7522222222222222,
+        "acc_trusted": 0.930576070901034,
+        "fresh_vs_spoiled_trusted": 0.0014771048744460858
+      }
+    },
+    "Strawberry": {
+      "n": 400,
+      "sources": [
+        "freshrotten16"
+      ],
+      "states": [
+        200,
+        0,
+        200
+      ],
+      "clean": {
+        "n": 400,
+        "acc": 1.0,
+        "spoiled_vs_not_acc": 1.0,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.017649481269063527,
+        "coverage": 1.0,
+        "acc_trusted": 1.0,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cam": {
+        "n": 400,
+        "acc": 0.97,
+        "spoiled_vs_not_acc": 0.97,
+        "fresh_vs_spoiled": 0.03,
+        "nll": 0.0887768245618473,
+        "coverage": 1.0,
+        "acc_trusted": 0.97,
+        "fresh_vs_spoiled_trusted": 0.03
+      },
+      "cam_gated": {
+        "n": 400,
+        "acc": 0.97,
+        "spoiled_vs_not_acc": 0.97,
+        "fresh_vs_spoiled": 0.03,
+        "nll": 0.0887768245618473,
+        "coverage": 0.9025,
+        "acc_trusted": 0.9944598337950139,
+        "fresh_vs_spoiled_trusted": 0.00554016620498615
+      }
+    },
+    "Tomato": {
+      "n": 1402,
+      "sources": [
+        "agrifreshnet",
+        "fruitgrade"
+      ],
+      "states": [
+        445,
+        531,
+        426
+      ],
+      "clean": {
+        "n": 1402,
+        "acc": 0.9037089871611983,
+        "spoiled_vs_not_acc": 0.9507845934379457,
+        "fresh_vs_spoiled": 0.008559201141226819,
+        "nll": 0.27863610189505383,
+        "coverage": 1.0,
+        "acc_trusted": 0.9037089871611983,
+        "fresh_vs_spoiled_trusted": 0.008559201141226819
+      },
+      "cam": {
+        "n": 1402,
+        "acc": 0.7731811697574893,
+        "spoiled_vs_not_acc": 0.890870185449358,
+        "fresh_vs_spoiled": 0.019971469329529243,
+        "nll": 0.548565270509501,
+        "coverage": 1.0,
+        "acc_trusted": 0.7731811697574893,
+        "fresh_vs_spoiled_trusted": 0.019971469329529243
+      },
+      "cam_gated": {
+        "n": 1402,
+        "acc": 0.7731811697574893,
+        "spoiled_vs_not_acc": 0.890870185449358,
+        "fresh_vs_spoiled": 0.019971469329529243,
+        "nll": 0.548565270509501,
+        "coverage": 0.6562054208273894,
+        "acc_trusted": 0.8576086956521739,
+        "fresh_vs_spoiled_trusted": 0.007608695652173913
+      }
+    }
+  },
+  "cross": [
+    {
+      "food": "Apel (Apple)",
+      "test_dataset": "freshrotten16",
+      "train_datasets": [
+        "fruitgrade"
+      ],
+      "within": {
+        "n": 400,
+        "acc": 0.995,
+        "spoiled_vs_not_acc": 0.995,
+        "fresh_vs_spoiled": 0.005,
+        "nll": 0.03270372565685498,
+        "coverage": 1.0,
+        "acc_trusted": 0.995,
+        "fresh_vs_spoiled_trusted": 0.005
+      },
+      "cross": {
+        "n": 400,
+        "acc": 0.4225,
+        "spoiled_vs_not_acc": 0.6775,
+        "fresh_vs_spoiled": 0.1,
+        "nll": 1.4119501113891602,
+        "coverage": 1.0,
+        "acc_trusted": 0.4225,
+        "fresh_vs_spoiled_trusted": 0.1
+      },
+      "pred_dist": [
+        70,
+        191,
+        139
+      ],
+      "true_dist": [
+        200,
+        0,
+        200
+      ]
+    },
+    {
+      "food": "Apel (Apple)",
+      "test_dataset": "fruitgrade",
+      "train_datasets": [
+        "freshrotten16"
+      ],
+      "within": {
+        "n": 482,
+        "acc": 0.9107883817427386,
+        "spoiled_vs_not_acc": 0.991701244813278,
+        "fresh_vs_spoiled": 0.002074688796680498,
+        "nll": 0.22900819873194567,
+        "coverage": 1.0,
+        "acc_trusted": 0.9107883817427386,
+        "fresh_vs_spoiled_trusted": 0.002074688796680498
+      },
+      "cross": {
+        "n": 482,
+        "acc": 0.25311203319502074,
+        "spoiled_vs_not_acc": 0.3755186721991701,
+        "fresh_vs_spoiled": 0.3900414937759336,
+        "nll": 4.4095869064331055,
+        "coverage": 1.0,
+        "acc_trusted": 0.25311203319502074,
+        "fresh_vs_spoiled_trusted": 0.3900414937759336
+      },
+      "pred_dist": [
+        73,
+        0,
+        409
+      ],
+      "true_dist": [
+        198,
+        172,
+        112
+      ]
+    },
+    {
+      "food": "Boroi (Jujube)",
+      "test_dataset": "freshrotten16",
+      "train_datasets": [
+        "fruitgrade"
+      ],
+      "within": {
+        "n": 400,
+        "acc": 0.9925,
+        "spoiled_vs_not_acc": 0.9925,
+        "fresh_vs_spoiled": 0.0075,
+        "nll": 0.044411345299301866,
+        "coverage": 1.0,
+        "acc_trusted": 0.9925,
+        "fresh_vs_spoiled_trusted": 0.0075
+      },
+      "cross": {
+        "n": 400,
+        "acc": 0.53,
+        "spoiled_vs_not_acc": 0.81,
+        "fresh_vs_spoiled": 0.0125,
+        "nll": 1.2721951007843018,
+        "coverage": 1.0,
+        "acc_trusted": 0.53,
+        "fresh_vs_spoiled_trusted": 0.0125
+      },
+      "pred_dist": [
+        89,
+        183,
+        128
+      ],
+      "true_dist": [
+        200,
+        0,
+        200
+      ]
+    },
+    {
+      "food": "Boroi (Jujube)",
+      "test_dataset": "fruitgrade",
+      "train_datasets": [
+        "freshrotten16"
+      ],
+      "within": {
+        "n": 463,
+        "acc": 0.9870410367170627,
+        "spoiled_vs_not_acc": 1.0,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.057943376082371094,
+        "coverage": 1.0,
+        "acc_trusted": 0.9870410367170627,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cross": {
+        "n": 463,
+        "acc": 0.6457883369330454,
+        "spoiled_vs_not_acc": 0.8142548596112311,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 3.2013843059539795,
+        "coverage": 1.0,
+        "acc_trusted": 0.6457883369330454,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "pred_dist": [
+        227,
+        0,
+        236
+      ],
+      "true_dist": [
+        149,
+        164,
+        150
+      ]
+    },
+    {
+      "food": "Kola (Banana)",
+      "test_dataset": "agrifreshnet",
+      "train_datasets": [
+        "freshrotten16",
+        "fruitgrade"
+      ],
+      "within": {
+        "n": 900,
+        "acc": 0.94,
+        "spoiled_vs_not_acc": 0.9766666666666667,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.18338604020229013,
+        "coverage": 1.0,
+        "acc_trusted": 0.94,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cross": {
+        "n": 900,
+        "acc": 0.5644444444444444,
+        "spoiled_vs_not_acc": 0.6288888888888889,
+        "fresh_vs_spoiled": 0.05444444444444444,
+        "nll": 1.9177194833755493,
+        "coverage": 1.0,
+        "acc_trusted": 0.5644444444444444,
+        "fresh_vs_spoiled_trusted": 0.05444444444444444
+      },
+      "pred_dist": [
+        205,
+        61,
+        634
+      ],
+      "true_dist": [
+        300,
+        300,
+        300
+      ]
+    },
+    {
+      "food": "Kola (Banana)",
+      "test_dataset": "freshrotten16",
+      "train_datasets": [
+        "agrifreshnet",
+        "fruitgrade"
+      ],
+      "within": {
+        "n": 400,
+        "acc": 0.995,
+        "spoiled_vs_not_acc": 0.995,
+        "fresh_vs_spoiled": 0.0025,
+        "nll": 0.04980150195818407,
+        "coverage": 1.0,
+        "acc_trusted": 0.995,
+        "fresh_vs_spoiled_trusted": 0.0025
+      },
+      "cross": {
+        "n": 400,
+        "acc": 0.525,
+        "spoiled_vs_not_acc": 0.6425,
+        "fresh_vs_spoiled": 0.035,
+        "nll": 1.6278915405273438,
+        "coverage": 1.0,
+        "acc_trusted": 0.525,
+        "fresh_vs_spoiled_trusted": 0.035
+      },
+      "pred_dist": [
+        167,
+        176,
+        57
+      ],
+      "true_dist": [
+        200,
+        0,
+        200
+      ]
+    },
+    {
+      "food": "Kola (Banana)",
+      "test_dataset": "fruitgrade",
+      "train_datasets": [
+        "agrifreshnet",
+        "freshrotten16"
+      ],
+      "within": {
+        "n": 470,
+        "acc": 0.8787234042553191,
+        "spoiled_vs_not_acc": 1.0,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.3018518168328451,
+        "coverage": 1.0,
+        "acc_trusted": 0.8787234042553191,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cross": {
+        "n": 470,
+        "acc": 0.6063829787234043,
+        "spoiled_vs_not_acc": 1.0,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 2.329272508621216,
+        "coverage": 1.0,
+        "acc_trusted": 0.6063829787234043,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "pred_dist": [
+        341,
+        0,
+        129
+      ],
+      "true_dist": [
+        156,
+        185,
+        129
+      ]
+    },
+    {
+      "food": "Komola (Orange)",
+      "test_dataset": "agrifreshnet",
+      "train_datasets": [
+        "freshrotten16"
+      ],
+      "within": {
+        "n": 900,
+        "acc": 0.9666666666666667,
+        "spoiled_vs_not_acc": 0.9933333333333333,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.12465033235036653,
+        "coverage": 1.0,
+        "acc_trusted": 0.9666666666666667,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cross": {
+        "n": 900,
+        "acc": 0.6266666666666667,
+        "spoiled_vs_not_acc": 0.9422222222222222,
+        "fresh_vs_spoiled": 0.04,
+        "nll": 3.4096646308898926,
+        "coverage": 1.0,
+        "acc_trusted": 0.6266666666666667,
+        "fresh_vs_spoiled_trusted": 0.04
+      },
+      "pred_dist": [
+        600,
+        0,
+        300
+      ],
+      "true_dist": [
+        300,
+        300,
+        300
+      ]
+    },
+    {
+      "food": "Komola (Orange)",
+      "test_dataset": "freshrotten16",
+      "train_datasets": [
+        "agrifreshnet"
+      ],
+      "within": {
+        "n": 400,
+        "acc": 0.9875,
+        "spoiled_vs_not_acc": 0.9875,
+        "fresh_vs_spoiled": 0.0125,
+        "nll": 0.05275342362718393,
+        "coverage": 1.0,
+        "acc_trusted": 0.9875,
+        "fresh_vs_spoiled_trusted": 0.0125
+      },
+      "cross": {
+        "n": 400,
+        "acc": 0.6575,
+        "spoiled_vs_not_acc": 0.675,
+        "fresh_vs_spoiled": 0.2875,
+        "nll": 0.9020627737045288,
+        "coverage": 1.0,
+        "acc_trusted": 0.6575,
+        "fresh_vs_spoiled_trusted": 0.2875
+      },
+      "pred_dist": [
+        282,
+        22,
+        96
+      ],
+      "true_dist": [
+        200,
+        0,
+        200
+      ]
+    },
+    {
+      "food": "Pepe (Papaya)",
+      "test_dataset": "agrifreshnet",
+      "train_datasets": [
+        "fruitgrade"
+      ],
+      "within": {
+        "n": 900,
+        "acc": 0.9466666666666667,
+        "spoiled_vs_not_acc": 0.9955555555555555,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.1847038552549444,
+        "coverage": 1.0,
+        "acc_trusted": 0.9466666666666667,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cross": {
+        "n": 900,
+        "acc": 0.4922222222222222,
+        "spoiled_vs_not_acc": 0.7433333333333333,
+        "fresh_vs_spoiled": 0.03777777777777778,
+        "nll": 1.420478343963623,
+        "coverage": 1.0,
+        "acc_trusted": 0.4922222222222222,
+        "fresh_vs_spoiled_trusted": 0.03777777777777778
+      },
+      "pred_dist": [
+        502,
+        329,
+        69
+      ],
+      "true_dist": [
+        300,
+        300,
+        300
+      ]
+    },
+    {
+      "food": "Pepe (Papaya)",
+      "test_dataset": "fruitgrade",
+      "train_datasets": [
+        "agrifreshnet"
+      ],
+      "within": {
+        "n": 450,
+        "acc": 0.9311111111111111,
+        "spoiled_vs_not_acc": 0.9933333333333333,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.1992153820915776,
+        "coverage": 1.0,
+        "acc_trusted": 0.9311111111111111,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "cross": {
+        "n": 450,
+        "acc": 0.6666666666666666,
+        "spoiled_vs_not_acc": 0.9644444444444444,
+        "fresh_vs_spoiled": 0.0,
+        "nll": 0.7044268250465393,
+        "coverage": 1.0,
+        "acc_trusted": 0.6666666666666666,
+        "fresh_vs_spoiled_trusted": 0.0
+      },
+      "pred_dist": [
+        213,
+        69,
+        168
+      ],
+      "true_dist": [
+        151,
+        147,
+        152
+      ]
+    },
+    {
+      "food": "Tomato",
+      "test_dataset": "agrifreshnet",
+      "train_datasets": [
+        "fruitgrade"
+      ],
+      "within": {
+        "n": 900,
+        "acc": 0.9388888888888889,
+        "spoiled_vs_not_acc": 0.97,
+        "fresh_vs_spoiled": 0.006666666666666667,
+        "nll": 0.2169445979422748,
+        "coverage": 1.0,
+        "acc_trusted": 0.9388888888888889,
+        "fresh_vs_spoiled_trusted": 0.006666666666666667
+      },
+      "cross": {
+        "n": 900,
+        "acc": 0.5511111111111111,
+        "spoiled_vs_not_acc": 0.8544444444444445,
+        "fresh_vs_spoiled": 0.0022222222222222222,
+        "nll": 1.04656183719635,
+        "coverage": 1.0,
+        "acc_trusted": 0.5511111111111111,
+        "fresh_vs_spoiled_trusted": 0.0022222222222222222
+      },
+      "pred_dist": [
+        69,
+        610,
+        221
+      ],
+      "true_dist": [
+        300,
+        300,
+        300
+      ]
+    },
+    {
+      "food": "Tomato",
+      "test_dataset": "fruitgrade",
+      "train_datasets": [
+        "agrifreshnet"
+      ],
+      "within": {
+        "n": 502,
+        "acc": 0.8406374501992032,
+        "spoiled_vs_not_acc": 0.9163346613545816,
+        "fresh_vs_spoiled": 0.01195219123505976,
+        "nll": 0.3892383998183629,
+        "coverage": 1.0,
+        "acc_trusted": 0.8406374501992032,
+        "fresh_vs_spoiled_trusted": 0.01195219123505976
+      },
+      "cross": {
+        "n": 502,
+        "acc": 0.5378486055776892,
+        "spoiled_vs_not_acc": 0.7330677290836654,
+        "fresh_vs_spoiled": 0.00796812749003984,
+        "nll": 1.1989094018936157,
+        "coverage": 1.0,
+        "acc_trusted": 0.5378486055776892,
+        "fresh_vs_spoiled_trusted": 0.00796812749003984
+      },
+      "pred_dist": [
+        125,
+        147,
+        230
+      ],
+      "true_dist": [
+        145,
+        231,
+        126
+      ]
+    }
+  ],
+  "lofo": {
+    "Aam (Mango)": {
+      "n": 618,
+      "acc": 0.459546925566343,
+      "spoiled_vs_not_acc": 0.8236245954692557,
+      "fresh_vs_spoiled": 0.0970873786407767,
+      "nll": 1.11482834815979,
+      "coverage": 1.0,
+      "acc_trusted": 0.459546925566343,
+      "fresh_vs_spoiled_trusted": 0.0970873786407767
+    },
+    "Anaros (Pineapple)": {
+      "n": 900,
+      "acc": 0.5722222222222222,
+      "spoiled_vs_not_acc": 0.6211111111111111,
+      "fresh_vs_spoiled": 0.09444444444444444,
+      "nll": 1.4806029796600342,
+      "coverage": 1.0,
+      "acc_trusted": 0.5722222222222222,
+      "fresh_vs_spoiled_trusted": 0.09444444444444444
+    },
+    "Angur (Grape)": {
+      "n": 400,
+      "acc": 0.595,
+      "spoiled_vs_not_acc": 0.595,
+      "fresh_vs_spoiled": 0.4025,
+      "nll": 0.8478222489356995,
+      "coverage": 1.0,
+      "acc_trusted": 0.595,
+      "fresh_vs_spoiled_trusted": 0.4025
+    },
+    "Apel (Apple)": {
+      "n": 882,
+      "acc": 0.8095238095238095,
+      "spoiled_vs_not_acc": 0.9285714285714286,
+      "fresh_vs_spoiled": 0.036281179138321996,
+      "nll": 0.47801312804222107,
+      "coverage": 1.0,
+      "acc_trusted": 0.8095238095238095,
+      "fresh_vs_spoiled_trusted": 0.036281179138321996
+    },
+    "Begun (Eggplant)": {
+      "n": 900,
+      "acc": 0.36777777777777776,
+      "spoiled_vs_not_acc": 0.6555555555555556,
+      "fresh_vs_spoiled": 0.29444444444444445,
+      "nll": 1.7647498846054077,
+      "coverage": 1.0,
+      "acc_trusted": 0.36777777777777776,
+      "fresh_vs_spoiled_trusted": 0.29444444444444445
+    },
+    "Boroi (Jujube)": {
+      "n": 863,
+      "acc": 0.7983777520278099,
+      "spoiled_vs_not_acc": 0.9223638470451911,
+      "fresh_vs_spoiled": 0.04982618771726535,
+      "nll": 0.49891310930252075,
+      "coverage": 1.0,
+      "acc_trusted": 0.7983777520278099,
+      "fresh_vs_spoiled_trusted": 0.04982618771726535
+    },
+    "Dalim (Pomegranate)": {
+      "n": 400,
+      "acc": 0.805,
+      "spoiled_vs_not_acc": 0.8475,
+      "fresh_vs_spoiled": 0.1325,
+      "nll": 0.5122413039207458,
+      "coverage": 1.0,
+      "acc_trusted": 0.805,
+      "fresh_vs_spoiled_trusted": 0.1325
+    },
+    "Kola (Banana)": {
+      "n": 1770,
+      "acc": 0.47853107344632767,
+      "spoiled_vs_not_acc": 0.6254237288135593,
+      "fresh_vs_spoiled": 0.1903954802259887,
+      "nll": 1.3319854736328125,
+      "coverage": 1.0,
+      "acc_trusted": 0.47853107344632767,
+      "fresh_vs_spoiled_trusted": 0.1903954802259887
+    },
+    "Komola (Orange)": {
+      "n": 1300,
+      "acc": 0.7223076923076923,
+      "spoiled_vs_not_acc": 0.9184615384615384,
+      "fresh_vs_spoiled": 0.038461538461538464,
+      "nll": 0.6581504344940186,
+      "coverage": 1.0,
+      "acc_trusted": 0.7223076923076923,
+      "fresh_vs_spoiled_trusted": 0.038461538461538464
+    },
+    "Korola (Bitter Gourd)": {
+      "n": 900,
+      "acc": 0.5711111111111111,
+      "spoiled_vs_not_acc": 0.6377777777777778,
+      "fresh_vs_spoiled": 0.15444444444444444,
+      "nll": 0.8783581256866455,
+      "coverage": 1.0,
+      "acc_trusted": 0.5711111111111111,
+      "fresh_vs_spoiled_trusted": 0.15444444444444444
+    },
+    "Lotkon (Burmese Grape)": {
+      "n": 630,
+      "acc": 0.3333333333333333,
+      "spoiled_vs_not_acc": 0.5873015873015873,
+      "fresh_vs_spoiled": 0.17142857142857143,
+      "nll": 1.3704044818878174,
+      "coverage": 1.0,
+      "acc_trusted": 0.3333333333333333,
+      "fresh_vs_spoiled_trusted": 0.17142857142857143
+    },
+    "Pepe (Papaya)": {
+      "n": 1350,
+      "acc": 0.4785185185185185,
+      "spoiled_vs_not_acc": 0.7888888888888889,
+      "fresh_vs_spoiled": 0.017037037037037038,
+      "nll": 1.078603744506836,
+      "coverage": 1.0,
+      "acc_trusted": 0.4785185185185185,
+      "fresh_vs_spoiled_trusted": 0.017037037037037038
+    },
+    "Peyara (Guava)": {
+      "n": 400,
+      "acc": 0.9375,
+      "spoiled_vs_not_acc": 0.9375,
+      "fresh_vs_spoiled": 0.02,
+      "nll": 0.24794158339500427,
+      "coverage": 1.0,
+      "acc_trusted": 0.9375,
+      "fresh_vs_spoiled_trusted": 0.02
+    },
+    "Shosha (Cucumber)": {
+      "n": 900,
+      "acc": 0.42,
+      "spoiled_vs_not_acc": 0.6366666666666667,
+      "fresh_vs_spoiled": 0.24333333333333335,
+      "nll": 2.635753870010376,
+      "coverage": 1.0,
+      "acc_trusted": 0.42,
+      "fresh_vs_spoiled_trusted": 0.24333333333333335
+    },
+    "Strawberry": {
+      "n": 400,
+      "acc": 0.7175,
+      "spoiled_vs_not_acc": 0.7775,
+      "fresh_vs_spoiled": 0.2225,
+      "nll": 0.853696882724762,
+      "coverage": 1.0,
+      "acc_trusted": 0.7175,
+      "fresh_vs_spoiled_trusted": 0.2225
+    },
+    "Tomato": {
+      "n": 1402,
+      "acc": 0.44436519258202567,
+      "spoiled_vs_not_acc": 0.4657631954350927,
+      "fresh_vs_spoiled": 0.21184022824536378,
+      "nll": 1.3152912855148315,
+      "coverage": 1.0,
+      "acc_trusted": 0.44436519258202567,
+      "fresh_vs_spoiled_trusted": 0.21184022824536378
+    }
+  },
+  "lofo_mean": 0.7355631200686032,
+  "use_shared": false,
+  "external": {
+    "Angur (Grape)": {
+      "n": 150,
+      "dist": [
+        133,
+        0,
+        17
+      ],
+      "trusted_dist": [
+        128,
+        0,
+        15
+      ],
+      "coverage": 0.9533333333333334
+    },
+    "Apel (Apple)": {
+      "n": 150,
+      "dist": [
+        125,
+        1,
+        24
+      ],
+      "trusted_dist": [
+        108,
+        0,
+        11
+      ],
+      "coverage": 0.7933333333333333
+    },
+    "Kola (Banana)": {
+      "n": 150,
+      "dist": [
+        66,
+        82,
+        2
+      ],
+      "trusted_dist": [
+        37,
+        53,
+        0
+      ],
+      "coverage": 0.6
+    },
+    "Komola (Orange)": {
+      "n": 150,
+      "dist": [
+        122,
+        2,
+        26
+      ],
+      "trusted_dist": [
+        99,
+        0,
+        6
+      ],
+      "coverage": 0.7
+    },
+    "Pepe (Papaya)": {
+      "n": 150,
+      "dist": [
+        62,
+        88,
+        0
+      ],
+      "trusted_dist": [
+        45,
+        33,
+        0
+      ],
+      "coverage": 0.52
+    },
+    "Peyara (Guava)": {
+      "n": 150,
+      "dist": [
+        26,
+        0,
+        124
+      ],
+      "trusted_dist": [
+        17,
+        0,
+        97
+      ],
+      "coverage": 0.76
+    }
+  },
+  "camera": [
+    {
+      "photo": "same_20261206_213443_da16.jpg",
+      "p": [
+        0.9200000166893005,
+        0.05000000074505806,
+        0.029999999329447746
+      ],
+      "views": [
+        [
+          0.8500000238418579,
+          0.10999999940395355,
+          0.03999999910593033
+        ],
+        [
+          0.9800000190734863,
+          0.019999999552965164,
+          0.009999999776482582
+        ],
+        [
+          0.9300000071525574,
+          0.019999999552965164,
+          0.05999999865889549
+        ]
+      ],
+      "trusted": true
+    },
+    {
+      "photo": "same_20261206_213500_983c.jpg",
+      "p": [
+        0.699999988079071,
+        0.18000000715255737,
+        0.11999999731779099
+      ],
+      "views": [
+        [
+          0.8600000143051147,
+          0.11999999731779099,
+          0.019999999552965164
+        ],
+        [
+          0.8100000023841858,
+          0.11999999731779099,
+          0.07000000029802322
+        ],
+        [
+          0.4099999964237213,
+          0.3100000023841858,
+          0.27000001072883606
+        ]
+      ],
+      "trusted": true
+    },
+    {
+      "photo": "same_20261206_213528_fffb.jpg",
+      "p": [
+        0.7099999785423279,
+        0.20999999344348907,
+        0.07999999821186066
+      ],
+      "views": [
+        [
+          0.8100000023841858,
+          0.18000000715255737,
+          0.009999999776482582
+        ],
+        [
+          0.8999999761581421,
+          0.09000000357627869,
+          0.009999999776482582
+        ],
+        [
+          0.4300000071525574,
+          0.3400000035762787,
+          0.2199999988079071
+        ]
+      ],
+      "trusted": true
+    }
+  ]
+}

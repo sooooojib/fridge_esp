@@ -9,3 +9,7 @@ esp_code/**/secrets.h
 app_code/build/
 app_code/.dart_tool/
 *.apk
+ai_code/training_data/
+ai_code/public_datasets/
+ai_code/recent_photos/
+esp_code/usb_captures/

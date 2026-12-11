@@ -2,6 +2,8 @@ import os
 import io
 import json
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 import cv2
@@ -12,6 +14,9 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 from freshness_model import freshness_model, FreshnessPrediction
+from food_classifier import food_classifier
+from food_names import english_part, to_display
+from fruit_freshness import fruit_freshness
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -43,18 +48,29 @@ _load_env_files()
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://jwotitqnioaibeapqjgi.supabase.co")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-TARGET_USER_EMAIL = os.environ.get("TARGET_USER_EMAIL", "sajibhasanbd2345@gmail.com")
+TARGET_USER_EMAIL = os.environ.get("TARGET_USER_EMAIL", "")  # set TARGET_USER_EMAIL in ai_code/.env
 TARGET_USER_ID = os.environ.get("TARGET_USER_ID", "")
 
 STORAGE_BUCKET = "Photos"
 LOGS_TABLE = "food_inventory_logs"
 INVENTORY_TABLE = "current_fridge_inventory"
 PROCESSED_LOG_FILE = os.path.join(BASE_DIR, "processed_photos.json")
+BARCODE_CACHE_FILE = os.path.join(BASE_DIR, "barcode_cache.json")
 POLL_INTERVAL_SEC = 3
 
 MIN_SHARPNESS = 0.8
 MIN_CONFIDENCE = 0.55
 GEMINI_TIMEOUT_MS = 12_000
+
+# Local food recognizer (train_food_classifier.py). Set USE_LOCAL_CLASSIFIER=0 to always use Gemini.
+USE_LOCAL_CLASSIFIER = os.environ.get("USE_LOCAL_CLASSIFIER", "1").strip().lower() not in ("0", "false", "no")
+LOCAL_MIN_CONFIDENCE = 0.90  # must match train_food_classifier.py (calibrated by its unknown-food test)
+# Visible dark spots → let Gemini inspect for mold/rot (the local model only identifies the food)
+LOCAL_MAX_BLEMISH_RATIO = 0.15
+# Trained fruit freshness (train_fruit_freshness.py). OFF by default: 89 % on the Fruit Grade dataset,
+# but inconsistent on fridge-camera photos (same banana bunch → spoiled / fresh / aging, 2026-12-06).
+# Set USE_LEARNED_FRUIT_FRESHNESS=1 to enable once validated on labelled fridge photos.
+USE_LEARNED_FRUIT_FRESHNESS = os.environ.get("USE_LEARNED_FRUIT_FRESHNESS", "0").strip().lower() not in ("0", "false", "no")
 
 # Fast, reliable free-tier models first to conserve quota and avoid timeouts;
 # automatically fails over across separate model quota buckets on 429/503.
@@ -127,6 +143,16 @@ def init_clients():
     freshness_model._ensure_loaded()
     print(f"[AUTH] Routing all live fridge updates exclusively to {TARGET_USER_EMAIL} (uid={uid})")
     print("[MODEL 2] Local MobileCLIP-S0 ONNX freshness model loaded.")
+    global USE_LOCAL_CLASSIFIER
+    if USE_LOCAL_CLASSIFIER:
+        if food_classifier.is_available():
+            print(f"[LOCAL] Food recognizer loaded ({food_classifier.num_classes} foods); "
+                  f"Gemini used below confidence {LOCAL_MIN_CONFIDENCE:.2f}.")
+        else:
+            USE_LOCAL_CLASSIFIER = False
+            print("[LOCAL] Food recognizer not trained yet (run train_food_classifier.py); using Gemini only.")
+    else:
+        print("[LOCAL] Food recognizer disabled (USE_LOCAL_CLASSIFIER=0); using Gemini only.")
 
 
 # ================= STRUCTURED OUTPUT SCHEMA =================
@@ -164,7 +190,7 @@ class FoodAnalysisResult(BaseModel):
         description="Identification confidence from 0.0 (uncertain) to 1.0 (certain)",
     )
     item_name: str = Field(
-        description="Normalized singular English food name (e.g., 'Tomato', 'Malta', 'Green Chili', 'Milk', 'Spinach'), or 'Unknown' if not food"
+        description="Singular food name in Bangladeshi style 'Bangla (English)' (e.g., 'Begun (Eggplant)', 'Kacha Morich (Green Chili)', 'Dudh (Milk)', 'Ilish (Hilsa)'), Bangla-only for dishes (e.g., 'Buter Dal'), or 'Unknown' if not food"
     )
     estimated_quantity: int = Field(
         default=1,
@@ -298,6 +324,125 @@ def build_enhanced_image(image_bytes: bytes, max_width: int = 896) -> Image.Imag
     return Image.fromarray(rgb)
 
 
+# ================= BARCODE DECODING & OPEN FOOD FACTS LOOKUP =================
+_BARCODE_DETECTOR = cv2.barcode.BarcodeDetector() if hasattr(cv2, "barcode") else None
+
+
+def decode_barcode(image_bytes: bytes) -> dict | None:
+    """Decode EAN_13/UPC_A/etc. locally on CPU using OpenCV's BarcodeDetector."""
+    if _BARCODE_DETECTOR is None:
+        return None
+    np_arr = np.frombuffer(image_bytes, np.uint8)
+    bgr = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+    if bgr is None:
+        return None
+
+    # Try original orientation and 90-degree rotation (vertical barcodes on jars/bottles)
+    candidates = [bgr, cv2.rotate(bgr, cv2.ROTATE_90_CLOCKWISE)]
+    for frame in candidates:
+        ok, decoded_info, decoded_type, _ = _BARCODE_DETECTOR.detectAndDecodeWithType(frame)
+        if not ok or not decoded_info:
+            continue
+        for idx, code in enumerate(decoded_info):
+            code_clean = (code or "").strip()
+            if code_clean:
+                fmt = (decoded_type[idx] if idx < len(decoded_type) else "") or "UNKNOWN"
+                return {"barcode": code_clean, "format": fmt}
+    return None
+
+
+def _load_barcode_cache() -> dict:
+    if os.path.exists(BARCODE_CACHE_FILE):
+        try:
+            with open(BARCODE_CACHE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, dict) else {}
+        except Exception:
+            pass
+    return {}
+
+
+def _save_barcode_cache(cache: dict):
+    with open(BARCODE_CACHE_FILE, "w", encoding="utf-8") as f:
+        json.dump(cache, f, indent=2, ensure_ascii=False, sort_keys=True)
+
+
+def remember_barcode_identity(barcode_info: dict | None, analysis: "FoodAnalysisResult"):
+    """Persist Gemini-identified food name to local barcode cache when public DB had no entry."""
+    if not barcode_info or barcode_info.get("found"):
+        return
+    if not (analysis.is_food_detected and analysis.confidence >= MIN_CONFIDENCE):
+        return
+    code = barcode_info.get("barcode")
+    if not code:
+        return
+    cache = _load_barcode_cache()
+    cache[code] = {
+        "barcode": code,
+        "format": barcode_info.get("format", "UNKNOWN"),
+        "found": True,
+        "product_name": analysis.item_name,
+        "category": analysis.category,
+        "packaging_state": analysis.packaging_state,
+        "brand": barcode_info.get("brand"),
+        "packaging_size": barcode_info.get("packaging_size"),
+        "source": "gemini_vision",
+    }
+    _save_barcode_cache(cache)
+    print(f"[BARCODE] Learned {code} -> '{analysis.item_name}' in {os.path.basename(BARCODE_CACHE_FILE)}")
+
+
+def lookup_barcode_openfoodfacts(barcode_hit: dict | None, timeout_sec: float = 4.0) -> dict | None:
+    """Check local barcode cache first, then query Open Food Facts API v2."""
+    if not barcode_hit:
+        return None
+    code = barcode_hit["barcode"]
+    cache = _load_barcode_cache()
+    cached = cache.get(code)
+    if isinstance(cached, dict) and cached.get("found"):
+        return {**cached, "source": "local_cache"}
+
+    info = {
+        "barcode": code,
+        "format": barcode_hit.get("format", "UNKNOWN"),
+        "found": False,
+        "product_name": None,
+        "brand": None,
+        "packaging_size": None,
+        "source": "openfoodfacts",
+    }
+    url = (
+        f"https://world.openfoodfacts.org/api/v2/product/{code}.json"
+        "?fields=product_name,product_name_en,brands,quantity,categories_tags"
+    )
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "SmartFridgeVision/1.0 (https://github.com/sooooojib/fridge_esp)"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        if payload.get("status") == 1 and isinstance(payload.get("product"), dict):
+            prod = payload["product"]
+            name = (prod.get("product_name_en") or prod.get("product_name") or "").strip()
+            brand = (prod.get("brands") or "").strip()
+            size = (prod.get("quantity") or "").strip()
+            if name or brand:
+                info["found"] = True
+                info["product_name"] = name or None
+                info["brand"] = brand or None
+                info["packaging_size"] = size or None
+                cache[code] = info
+                _save_barcode_cache(cache)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            print(f"[BARCODE] Open Food Facts HTTP {exc.code} for {code}")
+    except Exception as exc:
+        print(f"[BARCODE] Lookup skipped for {code}: {exc}")
+
+    return info
+
+
 # ================= INVENTORY CONTEXT HELPERS =================
 def get_known_inventory_items() -> list[str]:
     """Fetch existing item names belonging to TARGET_USER_ID so Gemini reuses exact names."""
@@ -336,6 +481,7 @@ def analyze_food_image(
     optical_metrics: dict,
     today_str: str,
     known_items: list[str],
+    barcode_info: dict | None = None,
 ) -> FoodAnalysisResult:
     """Run Gemini Vision on a single enhanced, token-efficient image with model fallback cascade."""
     enhanced_pil = build_enhanced_image(image_bytes)
@@ -348,17 +494,37 @@ def analyze_food_image(
         else ""
     )
 
+    barcode_hint = ""
+    if barcode_info:
+        if barcode_info.get("found"):
+            barcode_hint = (
+                f"Decoded Barcode ({barcode_info['format']}: {barcode_info['barcode']}) matched in Open Food Facts: "
+                f"product_name='{barcode_info.get('product_name')}', brand='{barcode_info.get('brand')}', "
+                f"packaging_size='{barcode_info.get('packaging_size')}'. "
+                "Prefer this verified product identity unless clearly mismatched.\n"
+            )
+        else:
+            barcode_hint = (
+                f"Decoded Barcode ({barcode_info['format']}: {barcode_info['barcode']}) was detected locally "
+                "(not found in Open Food Facts catalog); inspect label/packaging text and contents closely.\n"
+            )
+
     prompt = (
         f"You are analyzing a close-range contrast-enhanced photo taken on {today_str} by a smart fridge camera mounted outside the fridge. "
         "Ignore any background desk, wall, paper, or room clutter—focus strictly on the primary food item held in the foreground center. "
         f"Foreground-segmented OpenCV metrics (standard CIELAB: L* 0-100, a* negative=green/positive=red, b* positive=yellow): "
         f"{json.dumps(optical_metrics)}. "
         f"{known_hint}"
+        f"{barcode_hint}"
         "Rules:\n"
         "1) Fill visual_observation first by describing what is physically visible.\n"
         "2) Set is_food_detected=false if no food/beverage is clearly visible (e.g., empty space, hand only, non-food bottle/object, or unreadable blur).\n"
-        "3) Use clean singular English names, including common South Asian/household foods when applicable "
-        "(e.g., 'Malta', 'Green Chili', 'Coriander', 'Spinach', 'Pointed Gourd', 'Bitter Gourd', 'Bottle Gourd', 'Pakora', 'Tomato', 'Potato', 'Onion', 'Green Apple', 'Milk', 'Yogurt', 'Eggs', 'Leftovers').\n"
+        "3) Name foods the Bangladeshi way as 'Bangla name (English name)' in Latin letters, singular "
+        "(e.g., 'Begun (Eggplant)', 'Kacha Morich (Green Chili)', 'Dhone Pata (Coriander)', 'Palong Shak (Spinach)', "
+        "'Potol (Pointed Gourd)', 'Korola (Bitter Gourd)', 'Lau (Bottle Gourd)', 'Alu (Potato)', 'Peyaj (Onion)', "
+        "'Ilish (Hilsa)', 'Rui (Rohu)', 'Dudh (Milk)', 'Doi (Yogurt)', 'Dim (Egg)'). Use just the Bangla name for "
+        "Bangladeshi dishes (e.g., 'Katol Mach Bhaji', 'Buter Dal', 'Pakora'), and the plain name when English is "
+        "the everyday word (e.g., 'Tomato', 'Malta', 'Burger', or a packaged product's brand name).\n"
         "4) Set estimated_quantity to the count of visible discrete units (e.g., 3 tomatoes -> 3, 1 bottle -> 1).\n"
         "5) Check closely for printed EXP / Best Before / Use By dates via OCR (ignore MFD / PKD manufacturing dates).\n"
         "6) Report mold_or_rot_detected, blemish_severity (0-10), and brief spoilage_signs (freshness scoring itself is computed by a separate local neural model)."
@@ -377,12 +543,65 @@ def analyze_food_image(
                     temperature=0.1,
                 ),
             )
-            return FoodAnalysisResult.model_validate_json(response.text)
+            result = FoodAnalysisResult.model_validate_json(response.text)
+            # Same naming as the local recognizer, e.g. 'Brinjal' / 'Begun' -> 'Begun (Eggplant)'
+            result.item_name = to_display(result.item_name)
+            return result
         except Exception as exc:
             last_exc = exc
             print(f"[WARN] Model '{model_name}' failed: {exc}")
 
     raise RuntimeError(f"All Gemini models failed: {last_exc}")
+
+
+def try_local_classification(
+    image_bytes: bytes,
+    metrics: dict,
+    barcode_info: dict | None,
+) -> FoodAnalysisResult | None:
+    """Identify the food with the local recognizer; return None when Gemini should decide instead.
+
+    Gemini is still used for: packaged/barcoded items (expiry-date OCR), visible blemishes
+    (mold/rot inspection), low-confidence predictions and unfamiliar images.
+    """
+    if not USE_LOCAL_CLASSIFIER:
+        return None
+    if barcode_info:
+        print("[LOCAL] Barcode present → Gemini (packaged item, needs label/expiry reading)")
+        return None
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as im:
+            pred = food_classifier.predict(im)
+    except Exception as exc:
+        print(f"[LOCAL] Recognizer error → Gemini: {exc}")
+        return None
+
+    print(f"[LOCAL] {pred.describe()}")
+    if not pred.is_familiar:
+        print("[LOCAL] Image unlike any trained food → Gemini")
+        return None
+    if pred.confidence < LOCAL_MIN_CONFIDENCE:
+        print(f"[LOCAL] Confidence below {LOCAL_MIN_CONFIDENCE:.2f} → Gemini")
+        return None
+    blemish = float(metrics.get("blemish_ratio", 0.0))
+    if blemish > LOCAL_MAX_BLEMISH_RATIO:
+        print(f"[LOCAL] Blemish ratio {blemish:.2f} > {LOCAL_MAX_BLEMISH_RATIO} → Gemini spoilage check")
+        return None
+
+    alts = ", ".join(f"{n} {p:.2f}" for n, p in pred.top3)
+    return FoodAnalysisResult(
+        visual_observation=f"Identified by local food recognizer (top-3: {alts})",
+        is_food_detected=True,
+        confidence=round(pred.confidence, 3),
+        item_name=pred.label,
+        estimated_quantity=1,
+        category=pred.category,
+        packaging_state=pred.packaging_state,
+        printed_expiry_date=None,
+        mold_or_rot_detected=False,
+        blemish_severity=min(10, round(blemish * 40)),
+        spoilage_signs=f"No Gemini inspection; OpenCV blemish ratio {blemish:.2f} (below review threshold)",
+    )
 
 
 def predict_freshness_local(
@@ -391,11 +610,22 @@ def predict_freshness_local(
     metrics: dict,
     today_dt: datetime,
 ) -> FreshnessPrediction:
-    """Model 2: Run local MobileCLIP-S0 ONNX + OpenCV CIELAB freshness predictor."""
+    """Model 2: Run local MobileCLIP-S0 ONNX + OpenCV CIELAB freshness predictor.
+
+    For fruits with a trained freshness model (fruit_freshness.py) its fresh/aging/spoiled
+    probabilities replace the zero-shot prompt score. It sees the original photo, like in training.
+    """
     enhanced_pil = build_enhanced_image(image_bytes)
+    learned = None
+    if USE_LEARNED_FRUIT_FRESHNESS:
+        try:
+            with Image.open(io.BytesIO(image_bytes)) as raw:
+                learned = fruit_freshness.predict(raw, result.item_name, result.category)
+        except Exception as exc:
+            print(f"[FRESHNESS] Learned fruit model error, using zero-shot method: {exc}")
     return freshness_model.predict(
         pil_img=enhanced_pil,
-        item_name=result.item_name,
+        item_name=english_part(result.item_name),  # CLIP text prompts work best in English
         category=result.category,
         packaging_state=result.packaging_state,
         metrics=metrics,
@@ -403,6 +633,8 @@ def predict_freshness_local(
         blemish_severity=result.blemish_severity,
         printed_expiry_date=result.printed_expiry_date,
         today_dt=today_dt,
+        learned_states=(learned.p_fresh, learned.p_aging, learned.p_spoiled) if learned else None,
+        learned_source=learned.source if learned else "",
     )
 
 
@@ -523,6 +755,8 @@ def update_inventory(
     expiry_date: str,
     image_url: str,
     now_iso: str,
+    barcode_info: dict | None = None,
+    recognition_source: str = "gemini",
 ):
     """Log capture to food_inventory_logs for the Flutter app and sync inventory table if writable."""
     has_food = result.is_food_detected and result.confidence >= MIN_CONFIDENCE
@@ -534,7 +768,7 @@ def update_inventory(
     if not _already_logged_in_db(filename):
         detected_payload = []
         if has_food:
-            detected_payload.append({
+            item_entry = {
                 "name": result.item_name,
                 "user_id": uid,
                 "category": display_category,
@@ -548,14 +782,24 @@ def update_inventory(
                 "visual_observation": result.visual_observation,
                 "mold_or_rot_detected": result.mold_or_rot_detected,
                 "confidence": round(result.confidence, 3),
+                "recognition_source": recognition_source,
                 "unit": "pcs",
                 "source_filename": filename,
                 "photo_filename": filename,
                 "image_url": image_url,
-            })
+            }
+            if barcode_info:
+                item_entry["barcode"] = barcode_info.get("barcode")
+                item_entry["barcode_format"] = barcode_info.get("format")
+                if barcode_info.get("brand"):
+                    item_entry["brand"] = barcode_info["brand"]
+                if barcode_info.get("packaging_size"):
+                    item_entry["packaging_size"] = barcode_info["packaging_size"]
+            detected_payload.append(item_entry)
 
         notes = (
-            f"Freshness: {calibrated_freshness}% | Qty: {qty} | {result.spoilage_signs} [uid:{uid}]"
+            f"Freshness: {calibrated_freshness}% | Qty: {qty} | Recognized by: {recognition_source} | "
+            f"{result.spoilage_signs} [uid:{uid}]"
             if has_food
             else f"No food detected (confidence={result.confidence:.2f}): {result.visual_observation} [uid:{uid}]"
         )
@@ -573,7 +817,7 @@ def update_inventory(
     if has_food:
         _sync_inventory_table(action, result, calibrated_freshness, expiry_date, image_url, now_iso)
         print(
-            f"[{action.upper()}] '{result.item_name}' x{qty} ({display_category}) | "
+            f"[{action.upper()}] '{result.item_name}' x{qty} ({display_category}) | via {recognition_source} | "
             f"Conf: {result.confidence:.2f} | Freshness: {calibrated_freshness}% | Expiry: {expiry_date}"
         )
     else:
@@ -663,12 +907,30 @@ def main():
                         continue
 
                     known_items = get_known_inventory_items()
-                    analysis = analyze_food_image(
-                        img_bytes,
-                        metrics,
-                        now_dt.strftime("%Y-%m-%d"),
-                        known_items,
-                    )
+                    barcode_hit = decode_barcode(img_bytes)
+                    barcode_info = lookup_barcode_openfoodfacts(barcode_hit)
+                    if barcode_info:
+                        if barcode_info.get("found"):
+                            src = barcode_info.get("source", "catalog")
+                            print(
+                                f"[BARCODE:{src}] {barcode_info['format']}:{barcode_info['barcode']} -> "
+                                f"{barcode_info.get('product_name')} | {barcode_info.get('brand')} | {barcode_info.get('packaging_size')}"
+                            )
+                        else:
+                            print(f"[BARCODE] Detected {barcode_info['format']}:{barcode_info['barcode']} (not in Open Food Facts; will learn from Gemini)")
+
+                    analysis = try_local_classification(img_bytes, metrics, barcode_info)
+                    recognition_source = "local_model"
+                    if analysis is None:
+                        recognition_source = "gemini"
+                        analysis = analyze_food_image(
+                            img_bytes,
+                            metrics,
+                            now_dt.strftime("%Y-%m-%d"),
+                            known_items,
+                            barcode_info=barcode_info,
+                        )
+                        remember_barcode_identity(barcode_info, analysis)
                     freshness_pred = predict_freshness_local(img_bytes, analysis, metrics, now_dt)
                     print(f"[MODEL 2] {freshness_pred.summary} -> {freshness_pred.score}%")
                     expiry_str = compute_expiry_date(analysis, freshness_pred.score, now_dt)
@@ -681,6 +943,8 @@ def main():
                         expiry_str,
                         public_url,
                         now_dt.isoformat(),
+                        barcode_info=barcode_info,
+                        recognition_source=recognition_source,
                     )
                     processed.add(name)
                     save_processed(processed)
